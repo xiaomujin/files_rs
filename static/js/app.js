@@ -15,6 +15,12 @@ const state = {
 
 const elements = {
     fileCount: document.getElementById('fileCount'),
+    serverAccess: document.getElementById('serverAccess'),
+    accessSelect: document.getElementById('accessSelect'),
+    copyButton: document.getElementById('copyButton'),
+    qrPopup: document.getElementById('qrPopup'),
+    qrImage: document.getElementById('qrImage'),
+    qrUrl: document.getElementById('qrUrl'),
     uploadArea: document.getElementById('uploadArea'),
     fileInput: document.getElementById('fileInput'),
     pickFileButton: document.getElementById('pickFileButton'),
@@ -129,7 +135,6 @@ function updateThemeToggle() {
     }
 
     const isDark = state.theme === THEME_DARK;
-    elements.themeToggleButton.textContent = isDark ? '浅色模式' : '深色模式';
     elements.themeToggleButton.setAttribute('aria-pressed', String(isDark));
     elements.themeToggleButton.setAttribute('aria-label', isDark ? '切换到浅色模式' : '切换到深色模式');
 }
@@ -222,6 +227,89 @@ function renderFiles(files, total) {
     });
     elements.fileList.appendChild(fragment);
     elements.fileList.hidden = false;
+}
+
+function generateQRCode(text) {
+    // 使用简单的 QR Code 生成 API
+    const size = 200;
+    const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(text)}`;
+    return qrApiUrl;
+}
+
+async function loadServerInfo() {
+    try {
+        const response = await fetch(`${API_BASE}/serverInfo`);
+        const result = await response.json();
+
+        if (result.code !== 0 || !result.data?.urls?.length) {
+            return;
+        }
+
+        // 清空并填充下拉选项（不显示"选择访问地址"）
+        elements.accessSelect.innerHTML = '';
+        result.data.urls.forEach(url => {
+            const option = document.createElement('option');
+            option.value = url;
+            option.textContent = url;
+            elements.accessSelect.appendChild(option);
+        });
+
+        // 默认选中第一个地址
+        if (result.data.urls.length > 0) {
+            elements.accessSelect.value = result.data.urls[0];
+            updateQRCode(result.data.urls[0]);
+        }
+
+        elements.serverAccess.hidden = false;
+    } catch (error) {
+        console.warn('Failed to load server info:', error);
+    }
+}
+
+function updateQRCode(url) {
+    if (url) {
+        elements.qrImage.src = generateQRCode(url);
+        elements.qrUrl.textContent = url;
+    }
+}
+
+async function copyToClipboard() {
+    const selectedUrl = elements.accessSelect.value;
+    if (!selectedUrl) {
+        return;
+    }
+
+    try {
+        await navigator.clipboard.writeText(selectedUrl);
+        showToast('地址已复制到剪贴板', 'success');
+
+        // 视觉反馈
+        elements.copyButton.classList.add('copied');
+        setTimeout(() => {
+            elements.copyButton.classList.remove('copied');
+        }, 1000);
+    } catch (error) {
+        // 降级方案
+        const textArea = document.createElement('textarea');
+        textArea.value = selectedUrl;
+        textArea.style.position = 'fixed';
+        textArea.style.left = '-999999px';
+        document.body.appendChild(textArea);
+        textArea.select();
+
+        try {
+            document.execCommand('copy');
+            showToast('地址已复制到剪贴板', 'success');
+            elements.copyButton.classList.add('copied');
+            setTimeout(() => {
+                elements.copyButton.classList.remove('copied');
+            }, 1000);
+        } catch (err) {
+            showToast('复制失败，请手动复制', 'error');
+        }
+
+        document.body.removeChild(textArea);
+    }
 }
 
 async function loadFiles() {
@@ -485,6 +573,50 @@ function bindEvents() {
 
     elements.themeToggleButton?.addEventListener('click', toggleTheme);
 
+    // 下拉选择时更新二维码
+    elements.accessSelect?.addEventListener('change', (event) => {
+        const selectedUrl = event.target.value;
+        if (selectedUrl) {
+            updateQRCode(selectedUrl);
+        }
+    });
+
+    // 复制按钮点击事件
+    elements.copyButton?.addEventListener('click', copyToClipboard);
+
+    // 鼠标悬停在下拉框容器上显示二维码
+    const accessWrapper = elements.accessSelect?.parentElement;
+    let qrTimeout;
+
+    accessWrapper?.addEventListener('mouseenter', () => {
+        const selectedUrl = elements.accessSelect.value;
+        if (selectedUrl) {
+            clearTimeout(qrTimeout);
+            qrTimeout = setTimeout(() => {
+                elements.qrPopup.style.display = 'block';
+            }, 300);
+        }
+    });
+
+    accessWrapper?.addEventListener('mouseleave', () => {
+        clearTimeout(qrTimeout);
+        qrTimeout = setTimeout(() => {
+            elements.qrPopup.style.display = 'none';
+        }, 200);
+    });
+
+    // 鼠标悬停在二维码上时保持显示
+    elements.qrPopup?.addEventListener('mouseenter', () => {
+        clearTimeout(qrTimeout);
+        elements.qrPopup.style.display = 'block';
+    });
+
+    elements.qrPopup?.addEventListener('mouseleave', () => {
+        qrTimeout = setTimeout(() => {
+            elements.qrPopup.style.display = 'none';
+        }, 200);
+    });
+
     elements.uploadArea.addEventListener('dragover', (event) => {
         event.preventDefault();
         if (isUploadingFiles()) {
@@ -552,6 +684,7 @@ function init() {
     initTheme();
     syncUiState();
     bindEvents();
+    loadServerInfo();
     loadFiles();
 }
 

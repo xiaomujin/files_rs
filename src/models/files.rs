@@ -92,3 +92,10 @@ pub struct RenameData {
 pub struct RenameRequest {
     pub new_name: String,
 }
+
+#[derive(Debug, Serialize)]
+pub struct ServerInfo {
+    pub local_ips: Vec<String>,
+    pub port: u16,
+    pub urls: Vec<String>,
+}

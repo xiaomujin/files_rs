@@ -1,3 +1,3 @@
 mod files;
 
-pub use files::{FileInfo, FileListData, RenameData, RenameRequest};
+pub use files::{FileInfo, FileListData, RenameData, RenameRequest, ServerInfo};

@@ -1,6 +1,7 @@
 use crate::config::Config;
 use crate::handlers::{
-    delete_file, handle_download, handle_upload, list_files, rename_file, serve_static_file,
+    delete_file, get_server_info, handle_download, handle_upload, list_files, rename_file,
+    serve_static_file,
 };
 use salvo::cors::{Any, Cors};
 use salvo::http::request::SecureMaxSize;
@@ -15,6 +16,7 @@ pub fn build_router(config: &Config) -> Router {
         .into_handler();
 
     let api_router = Router::new()
+        .push(Router::with_path("/serverInfo").get(get_server_info))
         .push(Router::with_path("/files").get(list_files))
         .push(
             Router::with_path("/upload")

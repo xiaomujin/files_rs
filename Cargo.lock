@@ -8,6 +8,7 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "json5",
+ "local-ip-address",
  "mime_guess",
  "rust-embed",
  "salvo",
