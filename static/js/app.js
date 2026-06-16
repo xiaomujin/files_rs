@@ -1,5 +1,5 @@
 const API_BASE = '/api';
-const THEME_STORAGE_KEY = 'files-theme';
+const THEME_STORAGE_KEY = 'theme';
 const THEME_LIGHT = 'light';
 const THEME_DARK = 'dark';
 
@@ -10,45 +10,47 @@ const state = {
     activeUploads: 0,
     isRenaming: false,
     loadRequestId: 0,
-    theme: document.documentElement.dataset.theme || THEME_LIGHT,
+    theme: document.documentElement.dataset.theme || THEME_DARK,
 };
 
 const elements = {
     fileCount: document.getElementById('fileCount'),
-    serverAccess: document.getElementById('serverAccess'),
-    accessSelect: document.getElementById('accessSelect'),
-    copyButton: document.getElementById('copyButton'),
-    qrPopup: document.getElementById('qrPopup'),
+    serverPanel: document.getElementById('serverPanel'),
+    serverSelect: document.getElementById('serverSelect'),
+    copyBtn: document.getElementById('copyBtn'),
+    qrBtn: document.getElementById('qrBtn'),
+    qrModal: document.getElementById('qrModal'),
     qrImage: document.getElementById('qrImage'),
     qrUrl: document.getElementById('qrUrl'),
-    uploadArea: document.getElementById('uploadArea'),
+    dropArea: document.getElementById('dropArea'),
     fileInput: document.getElementById('fileInput'),
-    pickFileButton: document.getElementById('pickFileButton'),
-    refreshButton: document.getElementById('refreshButton'),
-    themeToggleButton: document.getElementById('themeToggleButton'),
+    selectBtn: document.getElementById('selectBtn'),
+    refreshBtn: document.getElementById('refreshBtn'),
+    themeToggle: document.getElementById('themeToggle'),
+    progress: document.getElementById('progress'),
     progressBar: document.getElementById('progressBar'),
-    progressFill: document.getElementById('progressFill'),
-    progressText: document.getElementById('progressText'),
+    progressLabel: document.getElementById('progressLabel'),
     loadingState: document.getElementById('loadingState'),
     emptyState: document.getElementById('emptyState'),
-    fileList: document.getElementById('fileList'),
+    filesGrid: document.getElementById('filesGrid'),
     toastStack: document.getElementById('toastStack'),
     renameModal: document.getElementById('renameModal'),
     newFileName: document.getElementById('newFileName'),
     renameError: document.getElementById('renameError'),
-    confirmRenameButton: document.getElementById('confirmRenameButton'),
-    fileCardTemplate: document.getElementById('fileCardTemplate'),
+    confirmRename: document.getElementById('confirmRename'),
+    fileTemplate: document.getElementById('fileTemplate'),
 };
 
 function showToast(message, type = 'info') {
     const toast = document.createElement('div');
-    toast.className = `toast toast-${type}`;
+    toast.className = `toast ${type}`;
     toast.textContent = message;
     elements.toastStack.appendChild(toast);
 
     setTimeout(() => {
-        toast.remove();
-    }, 3200);
+        toast.style.animation = 'fadeOut 0.3s ease-out';
+        setTimeout(() => toast.remove(), 300);
+    }, 3000);
 }
 
 function formatSize(bytes) {
@@ -61,13 +63,19 @@ function formatSize(bytes) {
 
 function formatDate(dateStr) {
     const date = new Date(dateStr);
-    return date.toLocaleString('zh-CN', {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-    });
+    const now = new Date();
+    const diff = now - date;
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+
+    if (days === 0) {
+        return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    } else if (days === 1) {
+        return 'Yesterday';
+    } else if (days < 7) {
+        return `${days}d ago`;
+    } else {
+        return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    }
 }
 
 function getPreferredTheme() {
@@ -80,19 +88,19 @@ function setLoading(isLoading) {
     elements.loadingState.hidden = !isLoading;
     if (isLoading) {
         elements.emptyState.hidden = true;
-        elements.fileList.hidden = true;
+        elements.filesGrid.style.display = 'none';
     }
 }
 
 function setEmptyState(isEmpty) {
     elements.emptyState.hidden = !isEmpty;
-    elements.fileList.hidden = isEmpty;
+    elements.filesGrid.style.display = isEmpty ? 'none' : 'grid';
 }
 
-function setProgress(active, percent = 0, text = '准备接收文件...') {
-    elements.progressBar.classList.toggle('active', active);
-    elements.progressFill.style.width = `${percent}%`;
-    elements.progressText.textContent = text;
+function setProgress(active, percent = 0, text = 'Uploading...') {
+    elements.progress.hidden = !active;
+    elements.progressBar.style.width = `${percent}%`;
+    elements.progressLabel.textContent = text;
 }
 
 function isUploadingFiles() {
@@ -107,15 +115,15 @@ function getRenameValidationMessage(value) {
     const newName = value.trim();
 
     if (!newName) {
-        return '请输入文件名';
+        return 'Please enter a filename';
     }
 
     if (newName.includes('/') || newName.includes('\\') || newName.includes('..')) {
-        return '文件名不能包含 /、\\ 或 ..';
+        return 'Cannot contain / \\ or ..';
     }
 
     if (state.currentRenameName && newName === state.currentRenameName) {
-        return '请输入一个不同的文件名';
+        return 'Please enter a different name';
     }
 
     return '';
@@ -125,24 +133,13 @@ function setRenameValidation(message = '') {
     const hasError = Boolean(message);
     elements.renameError.hidden = !hasError;
     elements.renameError.textContent = message;
-    elements.newFileName.classList.toggle('input-error', hasError);
+    elements.newFileName.classList.toggle('error', hasError);
     syncUiState();
-}
-
-function updateThemeToggle() {
-    if (!elements.themeToggleButton) {
-        return;
-    }
-
-    const isDark = state.theme === THEME_DARK;
-    elements.themeToggleButton.setAttribute('aria-pressed', String(isDark));
-    elements.themeToggleButton.setAttribute('aria-label', isDark ? '切换到浅色模式' : '切换到深色模式');
 }
 
 function applyTheme(theme, persist = false) {
     state.theme = theme === THEME_DARK ? THEME_DARK : THEME_LIGHT;
     document.documentElement.dataset.theme = state.theme;
-    updateThemeToggle();
 
     if (!persist) {
         return;
@@ -151,7 +148,7 @@ function applyTheme(theme, persist = false) {
     try {
         localStorage.setItem(THEME_STORAGE_KEY, state.theme);
     } catch (_) {
-        // ignore storage access errors
+        // ignore
     }
 }
 
@@ -170,18 +167,19 @@ function syncUiState() {
     const loadBusy = isLoadingFiles();
     const renameValidationMessage = getRenameValidationMessage(elements.newFileName.value);
 
-    elements.pickFileButton.disabled = uploadBusy;
+    elements.selectBtn.disabled = uploadBusy;
     elements.fileInput.disabled = uploadBusy;
-    elements.refreshButton.disabled = uploadBusy || loadBusy;
-    elements.confirmRenameButton.disabled = state.isRenaming || !state.currentRenameId || Boolean(renameValidationMessage);
+    elements.refreshBtn.disabled = uploadBusy || loadBusy;
+    elements.confirmRename.disabled = state.isRenaming || !state.currentRenameId || Boolean(renameValidationMessage);
 
-    elements.pickFileButton.textContent = uploadBusy ? '上传中...' : '选择文件';
-    elements.refreshButton.textContent = loadBusy ? '刷新中...' : '刷新列表';
-    elements.confirmRenameButton.textContent = state.isRenaming ? '保存中...' : '保存名称';
+    const selectText = elements.selectBtn.querySelector('span');
+    const refreshText = elements.refreshBtn.querySelector('span');
 
-    elements.uploadArea.classList.toggle('is-disabled', uploadBusy);
-    elements.uploadArea.setAttribute('aria-disabled', uploadBusy ? 'true' : 'false');
-    updateThemeToggle();
+    if (selectText) selectText.textContent = uploadBusy ? 'Uploading...' : 'Choose';
+    if (refreshText) refreshText.textContent = loadBusy ? 'Loading...' : 'Refresh';
+    elements.confirmRename.textContent = state.isRenaming ? 'Saving...' : 'Confirm';
+
+    elements.dropArea.classList.toggle('disabled', uploadBusy);
 }
 
 function escapeAttribute(value) {
@@ -194,11 +192,11 @@ function escapeAttribute(value) {
 }
 
 function renderFileItem(file) {
-    const fragment = elements.fileCardTemplate.content.cloneNode(true);
+    const fragment = elements.fileTemplate.content.cloneNode(true);
     const card = fragment.querySelector('.file-card');
-    const nameNode = fragment.querySelector('[data-role="file-name"]');
-    const sizeNode = fragment.querySelector('[data-role="file-size"]');
-    const dateNode = fragment.querySelector('[data-role="file-date"]');
+    const nameNode = fragment.querySelector('[data-name]');
+    const sizeNode = fragment.querySelector('[data-size]');
+    const dateNode = fragment.querySelector('[data-date]');
 
     nameNode.textContent = file.original_name;
     nameNode.title = file.original_name;
@@ -206,14 +204,33 @@ function renderFileItem(file) {
     dateNode.textContent = formatDate(file.created_at);
 
     card.dataset.id = file.id;
-    card.dataset.name = escapeAttribute(file.original_name);
+    card.dataset.fileName = escapeAttribute(file.original_name);
+
+    // 移动端触摸反馈
+    addTouchFeedback(card);
 
     return fragment;
 }
 
+function addTouchFeedback(element) {
+    if (!('ontouchstart' in window)) return;
+
+    element.addEventListener('touchstart', () => {
+        element.style.transform = 'scale(0.98)';
+    }, { passive: true });
+
+    element.addEventListener('touchend', () => {
+        element.style.transform = '';
+    }, { passive: true });
+
+    element.addEventListener('touchcancel', () => {
+        element.style.transform = '';
+    }, { passive: true });
+}
+
 function renderFiles(files, total) {
-    elements.fileList.innerHTML = '';
-    elements.fileCount.textContent = `共 ${total} 个文件`;
+    elements.filesGrid.innerHTML = '';
+    elements.fileCount.textContent = `${total} files`;
 
     if (!files.length) {
         setEmptyState(true);
@@ -225,15 +242,12 @@ function renderFiles(files, total) {
     files.forEach((file) => {
         fragment.appendChild(renderFileItem(file));
     });
-    elements.fileList.appendChild(fragment);
-    elements.fileList.hidden = false;
+    elements.filesGrid.appendChild(fragment);
 }
 
 function generateQRCode(text) {
-    // 使用简单的 QR Code 生成 API
-    const size = 200;
-    const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(text)}`;
-    return qrApiUrl;
+    const size = 240;
+    return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(text)}`;
 }
 
 async function loadServerInfo() {
@@ -245,22 +259,20 @@ async function loadServerInfo() {
             return;
         }
 
-        // 清空并填充下拉选项（不显示"选择访问地址"）
-        elements.accessSelect.innerHTML = '';
+        elements.serverSelect.innerHTML = '';
         result.data.urls.forEach(url => {
             const option = document.createElement('option');
             option.value = url;
             option.textContent = url;
-            elements.accessSelect.appendChild(option);
+            elements.serverSelect.appendChild(option);
         });
 
-        // 默认选中第一个地址
         if (result.data.urls.length > 0) {
-            elements.accessSelect.value = result.data.urls[0];
+            elements.serverSelect.value = result.data.urls[0];
             updateQRCode(result.data.urls[0]);
         }
 
-        elements.serverAccess.hidden = false;
+        elements.serverPanel.hidden = false;
     } catch (error) {
         console.warn('Failed to load server info:', error);
     }
@@ -274,22 +286,20 @@ function updateQRCode(url) {
 }
 
 async function copyToClipboard() {
-    const selectedUrl = elements.accessSelect.value;
+    const selectedUrl = elements.serverSelect.value;
     if (!selectedUrl) {
         return;
     }
 
     try {
         await navigator.clipboard.writeText(selectedUrl);
-        showToast('地址已复制到剪贴板', 'success');
+        showToast('Copied to clipboard', 'success');
 
-        // 视觉反馈
-        elements.copyButton.classList.add('copied');
+        elements.copyBtn.classList.add('copied');
         setTimeout(() => {
-            elements.copyButton.classList.remove('copied');
+            elements.copyBtn.classList.remove('copied');
         }, 1000);
     } catch (error) {
-        // 降级方案
         const textArea = document.createElement('textarea');
         textArea.value = selectedUrl;
         textArea.style.position = 'fixed';
@@ -299,13 +309,13 @@ async function copyToClipboard() {
 
         try {
             document.execCommand('copy');
-            showToast('地址已复制到剪贴板', 'success');
-            elements.copyButton.classList.add('copied');
+            showToast('Copied to clipboard', 'success');
+            elements.copyBtn.classList.add('copied');
             setTimeout(() => {
-                elements.copyButton.classList.remove('copied');
+                elements.copyBtn.classList.remove('copied');
             }, 1000);
         } catch (err) {
-            showToast('复制失败，请手动复制', 'error');
+            showToast('Copy failed', 'error');
         }
 
         document.body.removeChild(textArea);
@@ -326,7 +336,7 @@ async function loadFiles() {
         }
 
         if (result.code !== 0) {
-            throw new Error(result.message || '请求失败，请稍后重试');
+            throw new Error(result.message || 'Request failed');
         }
 
         renderFiles(result.data?.files || [], result.data?.total || 0);
@@ -336,7 +346,7 @@ async function loadFiles() {
         }
 
         setEmptyState(true);
-        showToast(`加载文件列表失败: ${error.message}`, 'error');
+        showToast(`Failed to load: ${error.message}`, 'error');
     } finally {
         state.activeLoads = Math.max(0, state.activeLoads - 1);
         setLoading(isLoadingFiles());
@@ -346,7 +356,7 @@ async function loadFiles() {
 
 function beginUpload(fileName) {
     state.activeUploads += 1;
-    setProgress(true, 0, `正在上传 ${fileName}...`);
+    setProgress(true, 0, `Uploading ${fileName}...`);
     syncUiState();
 }
 
@@ -354,9 +364,9 @@ function finishUpload() {
     state.activeUploads = Math.max(0, state.activeUploads - 1);
 
     if (isUploadingFiles()) {
-        setProgress(true, 100, `已完成一个文件，剩余 ${state.activeUploads} 个上传任务...`);
+        setProgress(true, 100, `${state.activeUploads} remaining...`);
     } else {
-        setProgress(false, 0, '准备接收文件...');
+        setProgress(false, 0, 'Uploading...');
     }
 
     syncUiState();
@@ -376,17 +386,17 @@ function uploadFile(file) {
                 return;
             }
             const percent = (event.loaded / event.total) * 100;
-            setProgress(true, percent, `正在上传 ${file.name} · ${Math.round(percent)}%`);
+            setProgress(true, percent, `${file.name} · ${Math.round(percent)}%`);
         });
 
         xhr.addEventListener('load', async () => {
             try {
                 const response = JSON.parse(xhr.responseText || '{}');
                 if (response.code === 0) {
-                    showToast(`文件”${file.name}”上传成功`, 'success');
+                    showToast(`Uploaded ${file.name}`, 'success');
                     await loadFiles();
                 } else {
-                    showToast(response.message || '上传失败', 'error');
+                    showToast(response.message || 'Upload failed', 'error');
                 }
             } finally {
                 finishUpload();
@@ -395,14 +405,14 @@ function uploadFile(file) {
 
         xhr.addEventListener('error', () => {
             finishUpload();
-            showToast('上传失败，网络错误', 'error');
+            showToast('Network error', 'error');
         });
 
         xhr.open('POST', `${API_BASE}/upload`);
         xhr.send(formData);
     } catch (error) {
         finishUpload();
-        showToast(`上传失败: ${error.message}`, 'error');
+        showToast(`Upload failed: ${error.message}`, 'error');
     }
 }
 
@@ -413,7 +423,7 @@ async function downloadFile(id, fileName) {
 
         if (contentType.includes('application/json')) {
             const error = await response.json();
-            showToast(error.message || '下载失败', 'error');
+            showToast(error.message || 'Download failed', 'error');
             return;
         }
 
@@ -427,14 +437,14 @@ async function downloadFile(id, fileName) {
         document.body.removeChild(link);
         window.URL.revokeObjectURL(url);
 
-        showToast(`文件”${fileName}”下载成功`, 'success');
+        showToast(`Downloaded ${fileName}`, 'success');
     } catch (error) {
-        showToast(`下载失败: ${error.message}`, 'error');
+        showToast(`Download failed: ${error.message}`, 'error');
     }
 }
 
 async function deleteFile(id, fileName) {
-    if (!window.confirm(`确定要删除文件“${fileName}”吗？\n此操作不可恢复。`)) {
+    if (!window.confirm(`Delete "${fileName}"?\nThis cannot be undone.`)) {
         return;
     }
 
@@ -445,13 +455,13 @@ async function deleteFile(id, fileName) {
         const data = await response.json();
 
         if (data.code === 0) {
-            showToast(`文件”${fileName}”删除成功`, 'success');
+            showToast(`Deleted ${fileName}`, 'success');
             await loadFiles();
         } else {
-            showToast(data.message || '删除失败', 'error');
+            showToast(data.message || 'Delete failed', 'error');
         }
     } catch (error) {
-        showToast(`删除失败: ${error.message}`, 'error');
+        showToast(`Delete failed: ${error.message}`, 'error');
     }
 }
 
@@ -488,7 +498,7 @@ async function confirmRename() {
     }
 
     if (!state.currentRenameId) {
-        showToast('文件ID无效', 'error');
+        showToast('Invalid file ID', 'error');
         return;
     }
 
@@ -510,15 +520,15 @@ async function confirmRename() {
 
         if (data.code === 0) {
             renameSucceeded = true;
-            showToast('文件名已更新', 'success');
+            showToast('Renamed successfully', 'success');
         } else {
             if (data.code >= 200 && data.code < 300) {
-                setRenameValidation(data.message || '文件名无效');
+                setRenameValidation(data.message || 'Invalid filename');
             }
-            showToast(data.message || '重命名失败', 'error');
+            showToast(data.message || 'Rename failed', 'error');
         }
     } catch (error) {
-        showToast(`重命名失败: ${error.message}`, 'error');
+        showToast(`Rename failed: ${error.message}`, 'error');
     } finally {
         state.isRenaming = false;
         syncUiState();
@@ -544,7 +554,7 @@ function handleFileActionClick(target) {
     }
 
     const id = card.dataset.id;
-    const name = card.querySelector('[data-role="file-name"]')?.textContent || '';
+    const name = card.querySelector('[data-name]')?.textContent || '';
     const action = actionButton.dataset.action;
 
     if (action === 'download') {
@@ -557,84 +567,65 @@ function handleFileActionClick(target) {
 }
 
 function bindEvents() {
-    elements.pickFileButton.addEventListener('click', () => {
+    elements.selectBtn.addEventListener('click', () => {
         if (isUploadingFiles()) {
             return;
         }
         elements.fileInput.click();
     });
 
-    elements.refreshButton.addEventListener('click', () => {
+    elements.refreshBtn.addEventListener('click', () => {
         if (isLoadingFiles() || isUploadingFiles()) {
             return;
         }
         loadFiles();
     });
 
-    elements.themeToggleButton?.addEventListener('click', toggleTheme);
+    // 移动端点击上传区域也可选择文件
+    elements.dropArea.addEventListener('click', (event) => {
+        if (isUploadingFiles()) {
+            return;
+        }
+        // 避免与按钮点击重复触发
+        if (event.target.closest('.btn')) {
+            return;
+        }
+        elements.fileInput.click();
+    });
 
-    // 下拉选择时更新二维码
-    elements.accessSelect?.addEventListener('change', (event) => {
+    elements.themeToggle?.addEventListener('click', toggleTheme);
+
+    elements.serverSelect?.addEventListener('change', (event) => {
         const selectedUrl = event.target.value;
         if (selectedUrl) {
             updateQRCode(selectedUrl);
         }
     });
 
-    // 复制按钮点击事件
-    elements.copyButton?.addEventListener('click', copyToClipboard);
+    elements.copyBtn?.addEventListener('click', copyToClipboard);
 
-    // 鼠标悬停在下拉框容器上显示二维码
-    const accessWrapper = elements.accessSelect?.parentElement;
-    let qrTimeout;
-
-    accessWrapper?.addEventListener('mouseenter', () => {
-        const selectedUrl = elements.accessSelect.value;
-        if (selectedUrl) {
-            clearTimeout(qrTimeout);
-            qrTimeout = setTimeout(() => {
-                elements.qrPopup.style.display = 'block';
-            }, 300);
-        }
+    elements.qrBtn?.addEventListener('click', () => {
+        elements.qrModal.hidden = false;
     });
 
-    accessWrapper?.addEventListener('mouseleave', () => {
-        clearTimeout(qrTimeout);
-        qrTimeout = setTimeout(() => {
-            elements.qrPopup.style.display = 'none';
-        }, 200);
-    });
-
-    // 鼠标悬停在二维码上时保持显示
-    elements.qrPopup?.addEventListener('mouseenter', () => {
-        clearTimeout(qrTimeout);
-        elements.qrPopup.style.display = 'block';
-    });
-
-    elements.qrPopup?.addEventListener('mouseleave', () => {
-        qrTimeout = setTimeout(() => {
-            elements.qrPopup.style.display = 'none';
-        }, 200);
-    });
-
-    elements.uploadArea.addEventListener('dragover', (event) => {
+    elements.dropArea.addEventListener('dragover', (event) => {
         event.preventDefault();
         if (isUploadingFiles()) {
             return;
         }
-        elements.uploadArea.classList.add('drag-over');
+        elements.dropArea.classList.add('drag-over');
     });
 
-    elements.uploadArea.addEventListener('dragleave', () => {
-        elements.uploadArea.classList.remove('drag-over');
+    elements.dropArea.addEventListener('dragleave', () => {
+        elements.dropArea.classList.remove('drag-over');
     });
 
-    elements.uploadArea.addEventListener('drop', (event) => {
+    elements.dropArea.addEventListener('drop', (event) => {
         event.preventDefault();
-        elements.uploadArea.classList.remove('drag-over');
+        elements.dropArea.classList.remove('drag-over');
 
         if (isUploadingFiles()) {
-            showToast('当前仍有文件在上传，请稍后再试', 'info');
+            showToast('Upload in progress, please wait', 'info');
             return;
         }
 
@@ -648,17 +639,22 @@ function bindEvents() {
         elements.fileInput.value = '';
     });
 
-    elements.fileList.addEventListener('click', (event) => {
+    elements.filesGrid.addEventListener('click', (event) => {
         handleFileActionClick(event.target);
     });
 
-    elements.confirmRenameButton.addEventListener('click', confirmRename);
+    elements.confirmRename.addEventListener('click', confirmRename);
 
-    elements.renameModal.addEventListener('click', (event) => {
-        const action = event.target.closest('[data-action]')?.dataset.action;
-        if (action === 'close-modal') {
-            closeRenameModal();
-        }
+    [elements.renameModal, elements.qrModal].forEach(modal => {
+        modal?.addEventListener('click', (event) => {
+            const action = event.target.closest('[data-action]')?.dataset.action;
+            if (action === 'close' || event.target === modal) {
+                modal.hidden = true;
+                if (modal === elements.renameModal) {
+                    closeRenameModal();
+                }
+            }
+        });
     });
 
     elements.newFileName.addEventListener('input', () => {
@@ -674,8 +670,12 @@ function bindEvents() {
     });
 
     document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && !elements.renameModal.hidden) {
-            closeRenameModal();
+        if (event.key === 'Escape') {
+            if (!elements.renameModal.hidden) {
+                closeRenameModal();
+            } else if (!elements.qrModal.hidden) {
+                elements.qrModal.hidden = true;
+            }
         }
     });
 }
