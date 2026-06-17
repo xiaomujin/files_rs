@@ -2,6 +2,192 @@ const API_BASE = '/api';
 const THEME_STORAGE_KEY = 'theme';
 const THEME_LIGHT = 'lumen-day';
 const THEME_DARK = 'lumen';
+const LANG_STORAGE_KEY = 'lang';
+
+/* ==============================================
+   I18N
+   ============================================== */
+
+const I18N = {
+    en: {
+        // nav
+        'nav.theme': 'Switch theme',
+        'nav.lang': '切换语言',
+        // hero
+        'hero.title': 'files',
+        'hero.subtitle': 'drop · manage · download',
+        // server
+        'server.copy': 'Copy',
+        'server.qr': 'QR Code',
+        // upload
+        'upload.eyebrow': '01 · UPLOAD',
+        'upload.title': 'upload',
+        'upload.choose': 'Choose',
+        'upload.choosing': 'Uploading...',
+        'upload.drop': 'drop files here',
+        'upload.uploading': 'UPLOADING...',
+        'upload.remaining': '{n} remaining...',
+        'upload.progress': '{name} · {percent}%',
+        // library
+        'library.eyebrow': '02 · LIBRARY',
+        'library.title': 'library',
+        'library.refresh': 'Refresh',
+        'library.loading': 'Loading...',
+        'library.empty_title': 'no files yet',
+        'library.empty_text': 'upload your first file to get started',
+        'library.files_count': '{n} files',
+        'library.loading_state': 'loading...',
+        // modal common
+        'modal.cancel': 'cancel',
+        'modal.confirm': 'Confirm',
+        'modal.saving': 'Saving...',
+        // delete modal
+        'modal.delete_title': 'delete file',
+        'modal.delete_msg': 'are you sure you want to delete',
+        'modal.delete_hint': 'this action cannot be undone.',
+        'modal.delete': 'delete',
+        'modal.deleting': 'deleting...',
+        // rename modal
+        'modal.rename_title': 'rename file',
+        'modal.rename_placeholder': 'enter new name',
+        'modal.rename_hint': 'cannot contain / \\ or ..',
+        // qr modal
+        'modal.qr_title': 'scan to access',
+        // toast
+        'toast.copied': 'Copied to clipboard',
+        'toast.copy_failed': 'Copy failed',
+        'toast.upload_success': 'Uploaded {name}',
+        'toast.upload_failed': 'Upload failed',
+        'toast.network_error': 'Network error',
+        'toast.download_success': 'Downloaded {name}',
+        'toast.download_failed': 'Download failed',
+        'toast.delete_success': 'Deleted {name}',
+        'toast.delete_failed': 'Delete failed',
+        'toast.rename_success': 'Renamed successfully',
+        'toast.rename_failed': 'Rename failed',
+        'toast.invalid_id': 'Invalid file ID',
+        'toast.invalid_filename': 'Invalid filename',
+        'toast.upload_wait': 'Upload in progress, please wait',
+        'toast.load_failed': 'Failed to load: {msg}',
+        // validation
+        'validation.enter_filename': 'Please enter a filename',
+        'validation.invalid_chars': 'Cannot contain / \\ or ..',
+        'validation.same_name': 'Please enter a different name',
+        // date
+        'date.yesterday': 'Yesterday',
+        'date.days_ago': '{n}d ago',
+        // footer
+        'footer.text': 'files · built with rust + salvo',
+        // file card
+        'card.download': 'Download',
+        'card.rename': 'Rename',
+        'card.delete': 'Delete',
+        // meter
+        'meter.signal': 'SIGNAL · READY',
+        'meter.drift': 'DRIFT · 0.00 σ',
+        'meter.aria': 'Signal readout',
+    },
+    zh: {
+        'nav.theme': '切换主题',
+        'nav.lang': 'Switch language',
+        'hero.title': 'files',
+        'hero.subtitle': '上传 · 管理 · 下载',
+        'server.copy': '复制',
+        'server.qr': '二维码',
+        'upload.eyebrow': '01 · 上传',
+        'upload.title': '上传',
+        'upload.choose': '选择文件',
+        'upload.choosing': '上传中...',
+        'upload.drop': '拖拽文件到此处',
+        'upload.uploading': '上传中...',
+        'upload.remaining': '剩余 {n} 个...',
+        'upload.progress': '{name} · {percent}%',
+        'library.eyebrow': '02 · 文件库',
+        'library.title': '文件库',
+        'library.refresh': '刷新',
+        'library.loading': '加载中...',
+        'library.empty_title': '暂无文件',
+        'library.empty_text': '上传你的第一个文件',
+        'library.files_count': '{n} 个文件',
+        'library.loading_state': '加载中...',
+        'modal.cancel': '取消',
+        'modal.confirm': '确认',
+        'modal.saving': '保存中...',
+        'modal.delete_title': '删除文件',
+        'modal.delete_msg': '确定要删除',
+        'modal.delete_hint': '此操作不可撤销。',
+        'modal.delete': '删除',
+        'modal.deleting': '删除中...',
+        'modal.rename_title': '重命名',
+        'modal.rename_placeholder': '输入新文件名',
+        'modal.rename_hint': '不能包含 / \\ 或 ..',
+        'modal.qr_title': '扫码访问',
+        'toast.copied': '已复制到剪贴板',
+        'toast.copy_failed': '复制失败',
+        'toast.upload_success': '已上传 {name}',
+        'toast.upload_failed': '上传失败',
+        'toast.network_error': '网络错误',
+        'toast.download_success': '已下载 {name}',
+        'toast.download_failed': '下载失败',
+        'toast.delete_success': '已删除 {name}',
+        'toast.delete_failed': '删除失败',
+        'toast.rename_success': '重命名成功',
+        'toast.rename_failed': '重命名失败',
+        'toast.invalid_id': '无效的文件 ID',
+        'toast.invalid_filename': '无效的文件名',
+        'toast.upload_wait': '正在上传中，请稍候',
+        'toast.load_failed': '加载失败：{msg}',
+        'validation.enter_filename': '请输入文件名',
+        'validation.invalid_chars': '不能包含 / \\ 或 ..',
+        'validation.same_name': '请输入不同的文件名',
+        'date.yesterday': '昨天',
+        'date.days_ago': '{n}天前',
+        'footer.text': 'files · 基于 Rust + Salvo 构建',
+        'card.download': '下载',
+        'card.rename': '重命名',
+        'card.delete': '删除',
+        'meter.signal': '信号 · 就绪',
+        'meter.drift': '漂移 · 0.00 σ',
+        'meter.aria': '信号读数',
+    },
+};
+
+function t(key, params = {}) {
+    const lang = state.lang || 'en';
+    let str = I18N[lang]?.[key] || I18N.en[key] || key;
+    for (const [k, v] of Object.entries(params)) {
+        str = str.replace(`{${k}}`, v);
+    }
+    return str;
+}
+
+function applyLang() {
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.dataset.i18n;
+        el.textContent = t(key);
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        el.placeholder = t(el.dataset.i18nPlaceholder);
+    });
+    document.querySelectorAll('[data-i18n-title]').forEach(el => {
+        el.title = t(el.dataset.i18nTitle);
+    });
+    document.querySelectorAll('[data-i18n-aria]').forEach(el => {
+        el.setAttribute('aria-label', t(el.dataset.i18nAria));
+    });
+    document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
+    if (elements.langToggle) {
+        elements.langToggle.textContent = state.lang === 'zh' ? 'En' : '中文';
+    }
+}
+
+function toggleLang() {
+    state.lang = state.lang === 'en' ? 'zh' : 'en';
+    try { localStorage.setItem(LANG_STORAGE_KEY, state.lang); } catch (_) {}
+    applyLang();
+    elements.fileCount.textContent = t('library.files_count', { n: state.fileCount });
+    syncUiState();
+}
 
 const state = {
     currentRenameId: null,
@@ -11,10 +197,12 @@ const state = {
     isRenaming: false,
     loadRequestId: 0,
     theme: document.documentElement.dataset.theme || THEME_DARK,
+    lang: (localStorage.getItem(LANG_STORAGE_KEY) || (navigator.language.startsWith('zh') ? 'zh' : 'en')),
     selectedUrl: '',
     pendingDeleteId: null,
     pendingDeleteName: '',
     isDeleting: false,
+    fileCount: 0,
 };
 
 const elements = {
@@ -34,6 +222,7 @@ const elements = {
     selectBtn: document.getElementById('selectBtn'),
     refreshBtn: document.getElementById('refreshBtn'),
     themeToggle: document.getElementById('themeToggle'),
+    langToggle: document.getElementById('langToggle'),
     progress: document.getElementById('progress'),
     progressBar: document.getElementById('progressBar'),
     progressLabel: document.getElementById('progressLabel'),
@@ -76,15 +265,16 @@ function formatDate(dateStr) {
     const now = new Date();
     const diff = now - date;
     const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const locale = state.lang === 'zh' ? 'zh-CN' : 'en-US';
 
     if (days === 0) {
-        return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        return date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
     } else if (days === 1) {
-        return 'Yesterday';
+        return t('date.yesterday');
     } else if (days < 7) {
-        return `${days}d ago`;
+        return t('date.days_ago', { n: days });
     } else {
-        return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        return date.toLocaleDateString(locale, { month: 'short', day: 'numeric' });
     }
 }
 
@@ -107,7 +297,7 @@ function setEmptyState(isEmpty) {
     elements.filesGrid.style.display = isEmpty ? 'none' : 'grid';
 }
 
-function setProgress(active, percent = 0, text = 'Uploading...') {
+function setProgress(active, percent = 0, text = t('upload.uploading')) {
     elements.progress.hidden = !active;
     elements.progressBar.style.width = `${percent}%`;
     elements.progressLabel.textContent = text;
@@ -125,15 +315,15 @@ function getRenameValidationMessage(value) {
     const newName = value.trim();
 
     if (!newName) {
-        return 'Please enter a filename';
+        return t('validation.enter_filename');
     }
 
     if (newName.includes('/') || newName.includes('\\') || newName.includes('..')) {
-        return 'Cannot contain / \\ or ..';
+        return t('validation.invalid_chars');
     }
 
     if (state.currentRenameName && newName === state.currentRenameName) {
-        return 'Please enter a different name';
+        return t('validation.same_name');
     }
 
     return '';
@@ -185,9 +375,9 @@ function syncUiState() {
     const selectText = elements.selectBtn.querySelector('span');
     const refreshText = elements.refreshBtn.querySelector('span');
 
-    if (selectText) selectText.textContent = uploadBusy ? 'Uploading...' : 'Choose';
-    if (refreshText) refreshText.textContent = loadBusy ? 'Loading...' : 'Refresh';
-    elements.confirmRename.textContent = state.isRenaming ? 'Saving...' : 'Confirm';
+    if (selectText) selectText.textContent = uploadBusy ? t('upload.choosing') : t('upload.choose');
+    if (refreshText) refreshText.textContent = loadBusy ? t('library.loading') : t('library.refresh');
+    elements.confirmRename.textContent = state.isRenaming ? t('modal.saving') : t('modal.confirm');
 
     elements.dropArea.classList.toggle('disabled', uploadBusy);
 }
@@ -240,7 +430,8 @@ function addTouchFeedback(element) {
 
 function renderFiles(files, total) {
     elements.filesGrid.innerHTML = '';
-    elements.fileCount.textContent = `${total} files`;
+    state.fileCount = total;
+    elements.fileCount.textContent = t('library.files_count', { n: total });
 
     if (!files.length) {
         setEmptyState(true);
@@ -311,7 +502,7 @@ async function copyToClipboard() {
 
     try {
         await navigator.clipboard.writeText(selectedUrl);
-        showToast('Copied to clipboard', 'success');
+        showToast(t('toast.copied'), 'success');
 
         elements.copyBtn.classList.add('copied');
         setTimeout(() => {
@@ -327,13 +518,13 @@ async function copyToClipboard() {
 
         try {
             document.execCommand('copy');
-            showToast('Copied to clipboard', 'success');
+            showToast(t('toast.copied'), 'success');
             elements.copyBtn.classList.add('copied');
             setTimeout(() => {
                 elements.copyBtn.classList.remove('copied');
             }, 1000);
         } catch (err) {
-            showToast('Copy failed', 'error');
+            showToast(t('toast.copy_failed'), 'error');
         }
 
         document.body.removeChild(textArea);
@@ -364,7 +555,7 @@ async function loadFiles() {
         }
 
         setEmptyState(true);
-        showToast(`Failed to load: ${error.message}`, 'error');
+        showToast(t('toast.load_failed', { msg: error.message }), 'error');
     } finally {
         state.activeLoads = Math.max(0, state.activeLoads - 1);
         setLoading(isLoadingFiles());
@@ -374,7 +565,7 @@ async function loadFiles() {
 
 function beginUpload(fileName) {
     state.activeUploads += 1;
-    setProgress(true, 0, `Uploading ${fileName}...`);
+    setProgress(true, 0, t('upload.choosing') + ' ' + fileName);
     syncUiState();
 }
 
@@ -382,9 +573,9 @@ function finishUpload() {
     state.activeUploads = Math.max(0, state.activeUploads - 1);
 
     if (isUploadingFiles()) {
-        setProgress(true, 100, `${state.activeUploads} remaining...`);
+        setProgress(true, 100, t('upload.remaining', { n: state.activeUploads }));
     } else {
-        setProgress(false, 0, 'Uploading...');
+        setProgress(false, 0, t('upload.uploading'));
     }
 
     syncUiState();
@@ -404,17 +595,17 @@ function uploadFile(file) {
                 return;
             }
             const percent = (event.loaded / event.total) * 100;
-            setProgress(true, percent, `${file.name} · ${Math.round(percent)}%`);
+            setProgress(true, percent, t('upload.progress', { name: file.name, percent: Math.round(percent) }));
         });
 
         xhr.addEventListener('load', async () => {
             try {
                 const response = JSON.parse(xhr.responseText || '{}');
                 if (response.code === 0) {
-                    showToast(`Uploaded ${file.name}`, 'success');
+                    showToast(t('toast.upload_success', { name: file.name }), 'success');
                     await loadFiles();
                 } else {
-                    showToast(response.message || 'Upload failed', 'error');
+                    showToast(response.message || t('toast.upload_failed'), 'error');
                 }
             } finally {
                 finishUpload();
@@ -423,14 +614,14 @@ function uploadFile(file) {
 
         xhr.addEventListener('error', () => {
             finishUpload();
-            showToast('Network error', 'error');
+            showToast(t('toast.network_error'), 'error');
         });
 
         xhr.open('POST', `${API_BASE}/upload`);
         xhr.send(formData);
     } catch (error) {
         finishUpload();
-        showToast(`Upload failed: ${error.message}`, 'error');
+        showToast(t('toast.upload_failed') + ': ' + error.message, 'error');
     }
 }
 
@@ -441,7 +632,7 @@ async function downloadFile(id, fileName) {
 
         if (contentType.includes('application/json')) {
             const error = await response.json();
-            showToast(error.message || 'Download failed', 'error');
+            showToast(error.message || t('toast.download_failed'), 'error');
             return;
         }
 
@@ -455,9 +646,9 @@ async function downloadFile(id, fileName) {
         document.body.removeChild(link);
         window.URL.revokeObjectURL(url);
 
-        showToast(`Downloaded ${fileName}`, 'success');
+        showToast(t('toast.download_success', { name: fileName }), 'success');
     } catch (error) {
-        showToast(`Download failed: ${error.message}`, 'error');
+        showToast(t('toast.download_failed') + ': ' + error.message, 'error');
     }
 }
 
@@ -467,7 +658,7 @@ function openDeleteModal(id, fileName) {
     state.isDeleting = false;
     elements.deleteFileName.textContent = fileName;
     elements.confirmDelete.disabled = false;
-    elements.confirmDelete.textContent = 'delete';
+    elements.confirmDelete.textContent = t('modal.delete');
     elements.deleteModal.hidden = false;
 }
 
@@ -483,7 +674,7 @@ async function confirmDeleteFile() {
 
     state.isDeleting = true;
     elements.confirmDelete.disabled = true;
-    elements.confirmDelete.textContent = 'deleting...';
+    elements.confirmDelete.textContent = t('modal.deleting');
 
     try {
         const response = await fetch(`${API_BASE}/files/${encodeURIComponent(state.pendingDeleteId)}`, {
@@ -492,18 +683,18 @@ async function confirmDeleteFile() {
         const data = await response.json();
 
         if (data.code === 0) {
-            showToast(`Deleted ${state.pendingDeleteName}`, 'success');
+            showToast(t('toast.delete_success', { name: state.pendingDeleteName }), 'success');
             elements.deleteModal.hidden = true;
             await loadFiles();
         } else {
-            showToast(data.message || 'Delete failed', 'error');
+            showToast(data.message || t('toast.delete_failed'), 'error');
         }
     } catch (error) {
-        showToast(`Delete failed: ${error.message}`, 'error');
+        showToast(t('toast.delete_failed') + ': ' + error.message, 'error');
     } finally {
         state.isDeleting = false;
         elements.confirmDelete.disabled = false;
-        elements.confirmDelete.textContent = 'delete';
+        elements.confirmDelete.textContent = t('modal.delete');
     }
 }
 
@@ -540,7 +731,7 @@ async function confirmRename() {
     }
 
     if (!state.currentRenameId) {
-        showToast('Invalid file ID', 'error');
+        showToast(t('toast.invalid_id'), 'error');
         return;
     }
 
@@ -562,15 +753,15 @@ async function confirmRename() {
 
         if (data.code === 0) {
             renameSucceeded = true;
-            showToast('Renamed successfully', 'success');
+            showToast(t('toast.rename_success'), 'success');
         } else {
             if (data.code >= 200 && data.code < 300) {
-                setRenameValidation(data.message || 'Invalid filename');
+                setRenameValidation(data.message || t('toast.invalid_filename'));
             }
-            showToast(data.message || 'Rename failed', 'error');
+            showToast(data.message || t('toast.rename_failed'), 'error');
         }
     } catch (error) {
-        showToast(`Rename failed: ${error.message}`, 'error');
+        showToast(t('toast.rename_failed') + ': ' + error.message, 'error');
     } finally {
         state.isRenaming = false;
         syncUiState();
@@ -636,6 +827,7 @@ function bindEvents() {
     });
 
     elements.themeToggle?.addEventListener('click', toggleTheme);
+    elements.langToggle?.addEventListener('click', toggleLang);
 
     elements.serverSelectTrigger?.addEventListener('click', () => {
         elements.serverSelect.classList.toggle('open');
@@ -670,7 +862,7 @@ function bindEvents() {
         elements.dropArea.classList.remove('drag-over');
 
         if (isUploadingFiles()) {
-            showToast('Upload in progress, please wait', 'info');
+            showToast(t('toast.upload_wait'), 'info');
             return;
         }
 
@@ -732,6 +924,7 @@ function bindEvents() {
 
 function init() {
     initTheme();
+    applyLang();
     syncUiState();
     bindEvents();
     loadServerInfo();

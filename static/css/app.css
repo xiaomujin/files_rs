@@ -206,6 +206,43 @@ body {
     white-space: nowrap;
 }
 
+.lang-btn {
+    height: 40px;
+    padding: 0 var(--space-sm);
+    border-radius: 50%;
+    background: var(--color-paper-2);
+    border: 1px solid var(--color-rule-2);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-label);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--color-ink-2);
+    letter-spacing: var(--tracking-micro);
+    transition: background var(--dur-short) var(--ease-out),
+                border-color var(--dur-short) var(--ease-out),
+                color var(--dur-short) var(--ease-out),
+                transform var(--dur-micro) var(--ease-out);
+    flex-shrink: 0;
+}
+
+.lang-btn:hover {
+    background: var(--color-paper-3);
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+}
+
+.lang-btn:active {
+    transform: scale(0.95);
+}
+
+.lang-btn:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
 .theme-btn {
     width: 40px;
     height: 40px;
