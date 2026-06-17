@@ -1,0 +1,110 @@
+/* Hallmark Design Tokens — Lumen Night Foundry
+ * Generated: 2026-06-16
+ * Theme: Lumen (Night Foundry / Day Foundry)
+ * Font: Instrument Serif 400 + Geist 400/500/600 + JetBrains Mono 400
+ */
+
+:root {
+    /* --- Colour: Lumen Night Foundry (default) --- */
+    --color-paper:       oklch(13% 0.014 265);
+    --color-paper-2:     oklch(17% 0.016 265);
+    --color-paper-3:     oklch(21% 0.018 265);
+    --color-ink:         oklch(96% 0.006 262);
+    --color-ink-2:       oklch(86% 0.008 262);
+    --color-muted:       oklch(60% 0.012 265);
+    --color-rule:        oklch(30% 0.012 265);
+    --color-rule-2:      oklch(24% 0.012 265);
+    --color-accent:      oklch(76% 0.17 50);
+    --color-accent-2:    oklch(68% 0.16 18);
+    --color-glow:        oklch(80% 0.16 50 / 0.42);
+    --color-paper-emit:  oklch(76% 0.17 50 / 0.04);
+    --color-rule-blueprint: oklch(96% 0.006 262 / 0.04);
+    --color-accent-glow: oklch(76% 0.17 50 / 0.06);
+    --color-danger:      oklch(65% 0.22 25);
+    --color-success:     oklch(72% 0.19 155);
+    --color-focus:       oklch(70% 0.17 50 / 0.5);
+
+    /* --- Colour: Lumen Day Foundry --- */
+    /* [data-theme="lumen-day"] {
+        --color-paper:       oklch(97% 0.008 265);
+        --color-paper-2:     oklch(94% 0.010 265);
+        --color-paper-3:     oklch(91% 0.012 265);
+        --color-ink:         oklch(18% 0.014 265);
+        --color-ink-2:       oklch(30% 0.012 265);
+        --color-muted:       oklch(48% 0.012 265);
+        --color-rule:        oklch(82% 0.010 265);
+        --color-rule-2:      oklch(86% 0.008 265);
+        --color-accent:      oklch(46% 0.24 268);
+        --color-accent-2:    oklch(68% 0.16 18);
+        --color-glow:        oklch(58% 0.22 268 / 0.28);
+        --color-paper-emit:  oklch(46% 0.24 268 / 0.03);
+        --color-rule-blueprint: oklch(18% 0.014 265 / 0.06);
+        --color-accent-glow: oklch(46% 0.24 268 / 0.04);
+        --color-danger:      oklch(55% 0.22 25);
+        --color-success:     oklch(52% 0.19 155);
+        --color-focus:       oklch(46% 0.24 268 / 0.35);
+    } */
+
+    /* --- Typography --- */
+    --font-display:      "Instrument Serif", ui-serif, Georgia, serif;
+    --font-body:         "Geist", ui-sans-serif, system-ui, sans-serif;
+    --font-label:        "JetBrains Mono", ui-monospace, monospace;
+
+    /* --- Type scale (major third 1.25) --- */
+    --text-xs:           0.64rem;
+    --text-sm:           0.8rem;
+    --text-base:         1rem;
+    --text-md:           1.25rem;
+    --text-lg:           1.5625rem;
+    --text-xl:           1.9531rem;
+    --text-2xl:          2.4414rem;
+    --text-3xl:          3.0518rem;
+    --text-4xl:          3.8147rem;
+    --text-display:      clamp(2.75rem, 5vw + 1rem, 5.25rem);
+
+    /* --- Tracking --- */
+    --tracking-micro:    0.10em;
+    --tracking-tight:    -0.032em;
+
+    /* --- Spacing (4pt scale) --- */
+    --space-3xs:         0.125rem;
+    --space-2xs:         0.25rem;
+    --space-xs:          0.5rem;
+    --space-sm:          0.75rem;
+    --space-md:          1rem;
+    --space-lg:          1.5rem;
+    --space-xl:          2.5rem;
+    --space-2xl:         4rem;
+    --space-3xl:         6rem;
+    --space-4xl:         9rem;
+
+    /* --- Easing --- */
+    --ease-out:          cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-in:           cubic-bezier(0.7, 0, 0.84, 0);
+    --ease-in-out:       cubic-bezier(0.65, 0, 0.35, 1);
+
+    /* --- Duration --- */
+    --dur-micro:         120ms;
+    --dur-short:         220ms;
+    --dur-long:          420ms;
+    --dur-pulse:         4s;
+
+    /* --- Radius --- */
+    --radius-sm:         8px;
+    --radius-md:         12px;
+    --radius-lg:         16px;
+    --radius-xl:         20px;
+
+    /* --- Shadow --- */
+    --shadow-card:       0 24px 60px -28px oklch(0% 0 0 / 0.55);
+    --shadow-lift:       0 32px 80px -32px oklch(0% 0 0 / 0.65);
+
+    /* --- Z-index --- */
+    --z-base:            1;
+    --z-raised:          10;
+    --z-dropdown:        100;
+    --z-sticky:          200;
+    --z-modal:           400;
+    --z-toast:           500;
+    --z-tooltip:         600;
+}

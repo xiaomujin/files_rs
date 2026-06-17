@@ -1,7 +1,7 @@
 const API_BASE = '/api';
 const THEME_STORAGE_KEY = 'theme';
-const THEME_LIGHT = 'light';
-const THEME_DARK = 'dark';
+const THEME_LIGHT = 'lumen-day';
+const THEME_DARK = 'lumen';
 
 const state = {
     currentRenameId: null,
@@ -11,12 +11,19 @@ const state = {
     isRenaming: false,
     loadRequestId: 0,
     theme: document.documentElement.dataset.theme || THEME_DARK,
+    selectedUrl: '',
+    pendingDeleteId: null,
+    pendingDeleteName: '',
+    isDeleting: false,
 };
 
 const elements = {
     fileCount: document.getElementById('fileCount'),
     serverPanel: document.getElementById('serverPanel'),
     serverSelect: document.getElementById('serverSelect'),
+    serverSelectTrigger: document.getElementById('serverSelectTrigger'),
+    serverSelectValue: document.getElementById('serverSelectValue'),
+    serverSelectMenu: document.getElementById('serverSelectMenu'),
     copyBtn: document.getElementById('copyBtn'),
     qrBtn: document.getElementById('qrBtn'),
     qrModal: document.getElementById('qrModal'),
@@ -38,6 +45,9 @@ const elements = {
     newFileName: document.getElementById('newFileName'),
     renameError: document.getElementById('renameError'),
     confirmRename: document.getElementById('confirmRename'),
+    deleteModal: document.getElementById('deleteModal'),
+    deleteFileName: document.getElementById('deleteFileName'),
+    confirmDelete: document.getElementById('confirmDelete'),
     fileTemplate: document.getElementById('fileTemplate'),
 };
 
@@ -79,7 +89,7 @@ function formatDate(dateStr) {
 }
 
 function getPreferredTheme() {
-    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+    return window.matchMedia('(prefers-color-scheme: dark)').matches
         ? THEME_DARK
         : THEME_LIGHT;
 }
@@ -250,6 +260,16 @@ function generateQRCode(text) {
     return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(text)}`;
 }
 
+function selectServerUrl(url) {
+    state.selectedUrl = url;
+    elements.serverSelectValue.textContent = url;
+    elements.serverSelectMenu.querySelectorAll('.server-select__option').forEach(li => {
+        li.classList.toggle('selected', li.dataset.value === url);
+    });
+    elements.serverSelect.classList.remove('open');
+    updateQRCode(url);
+}
+
 async function loadServerInfo() {
     try {
         const response = await fetch(`${API_BASE}/serverInfo`);
@@ -259,19 +279,17 @@ async function loadServerInfo() {
             return;
         }
 
-        elements.serverSelect.innerHTML = '';
+        elements.serverSelectMenu.innerHTML = '';
         result.data.urls.forEach(url => {
-            const option = document.createElement('option');
-            option.value = url;
-            option.textContent = url;
-            elements.serverSelect.appendChild(option);
+            const li = document.createElement('li');
+            li.className = 'server-select__option';
+            li.dataset.value = url;
+            li.textContent = url;
+            li.addEventListener('click', () => selectServerUrl(url));
+            elements.serverSelectMenu.appendChild(li);
         });
 
-        if (result.data.urls.length > 0) {
-            elements.serverSelect.value = result.data.urls[0];
-            updateQRCode(result.data.urls[0]);
-        }
-
+        selectServerUrl(result.data.urls[0]);
         elements.serverPanel.hidden = false;
     } catch (error) {
         console.warn('Failed to load server info:', error);
@@ -286,7 +304,7 @@ function updateQRCode(url) {
 }
 
 async function copyToClipboard() {
-    const selectedUrl = elements.serverSelect.value;
+    const selectedUrl = state.selectedUrl;
     if (!selectedUrl) {
         return;
     }
@@ -443,25 +461,49 @@ async function downloadFile(id, fileName) {
     }
 }
 
-async function deleteFile(id, fileName) {
-    if (!window.confirm(`Delete "${fileName}"?\nThis cannot be undone.`)) {
-        return;
-    }
+function openDeleteModal(id, fileName) {
+    state.pendingDeleteId = id;
+    state.pendingDeleteName = fileName;
+    state.isDeleting = false;
+    elements.deleteFileName.textContent = fileName;
+    elements.confirmDelete.disabled = false;
+    elements.confirmDelete.textContent = 'delete';
+    elements.deleteModal.hidden = false;
+}
+
+function closeDeleteModal() {
+    if (state.isDeleting) return;
+    elements.deleteModal.hidden = true;
+    state.pendingDeleteId = null;
+    state.pendingDeleteName = '';
+}
+
+async function confirmDeleteFile() {
+    if (!state.pendingDeleteId || state.isDeleting) return;
+
+    state.isDeleting = true;
+    elements.confirmDelete.disabled = true;
+    elements.confirmDelete.textContent = 'deleting...';
 
     try {
-        const response = await fetch(`${API_BASE}/files/${encodeURIComponent(id)}`, {
+        const response = await fetch(`${API_BASE}/files/${encodeURIComponent(state.pendingDeleteId)}`, {
             method: 'DELETE',
         });
         const data = await response.json();
 
         if (data.code === 0) {
-            showToast(`Deleted ${fileName}`, 'success');
+            showToast(`Deleted ${state.pendingDeleteName}`, 'success');
+            elements.deleteModal.hidden = true;
             await loadFiles();
         } else {
             showToast(data.message || 'Delete failed', 'error');
         }
     } catch (error) {
         showToast(`Delete failed: ${error.message}`, 'error');
+    } finally {
+        state.isDeleting = false;
+        elements.confirmDelete.disabled = false;
+        elements.confirmDelete.textContent = 'delete';
     }
 }
 
@@ -562,7 +604,7 @@ function handleFileActionClick(target) {
     } else if (action === 'rename') {
         openRenameModal(id, name);
     } else if (action === 'delete') {
-        deleteFile(id, name);
+        openDeleteModal(id, name);
     }
 }
 
@@ -595,10 +637,13 @@ function bindEvents() {
 
     elements.themeToggle?.addEventListener('click', toggleTheme);
 
-    elements.serverSelect?.addEventListener('change', (event) => {
-        const selectedUrl = event.target.value;
-        if (selectedUrl) {
-            updateQRCode(selectedUrl);
+    elements.serverSelectTrigger?.addEventListener('click', () => {
+        elements.serverSelect.classList.toggle('open');
+    });
+
+    document.addEventListener('click', (event) => {
+        if (!elements.serverSelect?.contains(event.target)) {
+            elements.serverSelect?.classList.remove('open');
         }
     });
 
@@ -644,14 +689,17 @@ function bindEvents() {
     });
 
     elements.confirmRename.addEventListener('click', confirmRename);
+    elements.confirmDelete.addEventListener('click', confirmDeleteFile);
 
-    [elements.renameModal, elements.qrModal].forEach(modal => {
+    [elements.renameModal, elements.qrModal, elements.deleteModal].forEach(modal => {
         modal?.addEventListener('click', (event) => {
             const action = event.target.closest('[data-action]')?.dataset.action;
             if (action === 'close' || event.target === modal) {
                 modal.hidden = true;
                 if (modal === elements.renameModal) {
                     closeRenameModal();
+                } else if (modal === elements.deleteModal) {
+                    closeDeleteModal();
                 }
             }
         });
@@ -671,7 +719,9 @@ function bindEvents() {
 
     document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') {
-            if (!elements.renameModal.hidden) {
+            if (!elements.deleteModal.hidden) {
+                closeDeleteModal();
+            } else if (!elements.renameModal.hidden) {
                 closeRenameModal();
             } else if (!elements.qrModal.hidden) {
                 elements.qrModal.hidden = true;
