@@ -37,6 +37,7 @@
     <!-- N5 Floating pill nav -->
     <nav class="nav-pill">
         <span class="nav-wordmark">files</span>
+        <button class="lang-btn sign-out" id="logoutBtn" type="button" data-i18n="auth.logout" hidden>Sign out</button>
         <button class="lang-btn" id="langToggle" data-i18n-aria="nav.lang">En</button>
         <button class="theme-btn" id="themeToggle" data-i18n-aria="nav.theme">
             <span class="theme-icon sun">☀</span>
@@ -44,7 +45,32 @@
         </button>
     </nav>
 
-    <div class="container">
+    <main class="auth-page" id="authPage" hidden>
+        <section class="glass-card auth-card reveal" aria-labelledby="authTitle">
+            <div class="zone-eyebrow">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <rect x="4" y="10" width="16" height="11" rx="2"/>
+                    <path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/>
+                </svg>
+                LocalFiles
+            </div>
+            <h1 class="zone-title" id="authTitle" data-i18n="auth.title">Protected files</h1>
+            <form id="authForm" autocomplete="off">
+                <label for="tokenInput" data-i18n="auth.label">Access token</label>
+                <input class="input" type="password" id="tokenInput" required autocomplete="off" spellcheck="false" autocapitalize="none" aria-describedby="authWarning authError">
+                <label class="remember-token">
+                    <input type="checkbox" id="rememberToken">
+                    <span data-i18n="auth.remember">Remember on this device</span>
+                </label>
+                <p class="auth-warning" id="authWarning" data-i18n="auth.warning" hidden>Unencrypted connection. Only continue on a trusted network.</p>
+                <button class="btn btn-primary" id="loginBtn" type="submit" data-i18n="auth.enter">Open files</button>
+            </form>
+            <p class="input-error" id="authError" role="alert" hidden></p>
+            <button class="btn btn-ghost" id="authRetry" type="button" data-i18n="auth.retry" hidden>Retry</button>
+        </section>
+    </main>
+
+    <div class="container" id="workspace" hidden>
         <header class="hero reveal" style="--i: 0">
             <div class="hero-eyebrow">
                 <span id="fileCount">0 files</span>

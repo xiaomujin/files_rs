@@ -30,15 +30,31 @@ pub async fn handle_upload(req: &mut Request) -> Result<ApiResponse<FileInfo>, A
         Err(e) => return Err(ApiError::InvalidBody(e.to_string())),
     };
 
+    validate_filename(&original_name)?;
     let unique_name = generate_unique_filename(&config.storage_path, &original_name)
         .await
         .map_err(|e| ApiError::GenerateNameFailed(e.to_string()))?;
 
     let file_path = config.storage_path.join(&unique_name);
 
-    tokio::fs::copy(&temp_path, &file_path)
+    // 原子创建目标，重名竞争或已有链接均不能覆盖现有文件。
+    let mut source = tokio::fs::File::open(temp_path)
         .await
         .map_err(|e| ApiError::SaveFailed(e.to_string()))?;
+    let mut dest = tokio::fs::File::create_new(&file_path)
+        .await
+        .map_err(|e| ApiError::SaveFailed(e.to_string()))?;
+    use tokio::io::AsyncWriteExt;
+    let copied = async {
+        tokio::io::copy(&mut source, &mut dest).await?;
+        dest.flush().await
+    }
+    .await;
+    if let Err(e) = copied {
+        drop(dest);
+        let _ = tokio::fs::remove_file(&file_path).await;
+        return Err(ApiError::SaveFailed(e.to_string()));
+    }
 
     let file_info = FileInfo::new(unique_name, size, content_type);
     Ok(ApiResponse::ok(file_info))
@@ -52,7 +68,10 @@ pub async fn handle_download(req: &mut Request, res: &mut Response) -> Result<()
     validate_filename(&file_name)?;
 
     let file_path = config.storage_path.join(&file_name);
-    if !tokio::fs::try_exists(&file_path).await.unwrap_or(false) {
+    if !tokio::fs::symlink_metadata(&file_path)
+        .await
+        .is_ok_and(|m| m.is_file())
+    {
         return Err(ApiError::FileNotFound);
     }
 
@@ -133,7 +152,10 @@ pub async fn rename_file(req: &mut Request) -> Result<ApiResponse<RenameData>, A
     validate_filename(&new_name)?;
 
     let old_path = config.storage_path.join(&old_name);
-    if !tokio::fs::try_exists(&old_path).await.unwrap_or(false) {
+    if !tokio::fs::symlink_metadata(&old_path)
+        .await
+        .is_ok_and(|m| m.is_file())
+    {
         return Err(ApiError::FileNotFound);
     }
 

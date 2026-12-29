@@ -577,6 +577,75 @@ body {
    WORKSPACE
    ============================================== */
 
+.sign-out {
+    border-radius: 999px;
+    margin-left: auto;
+    white-space: nowrap;
+    letter-spacing: normal;
+}
+
+.auth-page {
+    display: grid;
+    min-height: 100vh;
+    min-height: 100svh;
+    place-items: center;
+    padding: var(--space-3xl) var(--page-gutter) var(--space-xl);
+}
+
+.auth-card {
+    width: min(100%, 27rem);
+    min-width: 0;
+    font-size: var(--text-sm);
+    box-shadow: var(--shadow-card);
+    --i: 0;
+}
+
+.auth-card .zone-eyebrow,
+.remember-token {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+}
+
+.auth-card .zone-eyebrow {
+    color: var(--color-accent);
+}
+
+.auth-card .zone-title {
+    margin-bottom: var(--space-lg);
+}
+
+.auth-card .input {
+    margin-top: var(--space-xs);
+    font-family: var(--font-label);
+    text-transform: none;
+}
+
+.remember-token {
+    width: fit-content;
+    min-height: 36px;
+    cursor: pointer;
+    accent-color: var(--color-accent);
+}
+
+.remember-token input {
+    width: 16px;
+    height: 16px;
+}
+
+.auth-warning {
+    margin-top: var(--space-xs);
+    color: var(--color-muted);
+    text-transform: none;
+}
+
+.auth-card .btn {
+    justify-content: center;
+    width: 100%;
+    margin-top: var(--space-lg);
+    min-height: 44px;
+}
+
 .workspace {
     display: grid;
     gap: var(--space-xl);
@@ -1644,6 +1713,11 @@ body {
 }
 
 @media (max-width: 400px) {
+    .nav-pill {
+        padding-left: var(--space-sm);
+        gap: var(--space-xs);
+    }
+
     .container {
         padding: 72px 12px var(--space-xl);
     }

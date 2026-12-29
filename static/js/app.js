@@ -3,6 +3,7 @@ const THEME_STORAGE_KEY = 'theme';
 const THEME_LIGHT = 'lumen-day';
 const THEME_DARK = 'lumen';
 const LANG_STORAGE_KEY = 'lang';
+const TOKEN_KEY = 'localfiles.token';
 
 /* ==============================================
    I18N
@@ -13,6 +14,16 @@ const I18N = {
         // nav
         'nav.theme': 'Switch theme',
         'nav.lang': '切换语言',
+        'auth.title': 'Protected files',
+        'auth.label': 'Access token',
+        'auth.remember': 'Remember on this device',
+        'auth.enter': 'Open files',
+        'auth.logout': 'Sign out',
+        'auth.retry': 'Retry',
+        'auth.warning': 'Unencrypted connection. Only continue on a trusted network.',
+        'auth.invalid': 'Invalid or expired token. Please enter a valid token.',
+        'auth.failed': 'Unable to verify access. Check the server and try again.',
+        'auth.storage': 'Browser storage unavailable. Sign in again after reloading.',
         // hero
         'hero.title': 'files',
         'hero.subtitle': 'drop · manage · download',
@@ -95,6 +106,16 @@ const I18N = {
     zh: {
         'nav.theme': '切换主题',
         'nav.lang': 'Switch language',
+        'auth.title': '访问受保护的文件',
+        'auth.label': '访问令牌',
+        'auth.remember': '在此设备上记住令牌',
+        'auth.enter': '进入文件管理',
+        'auth.logout': '退出',
+        'auth.retry': '重试',
+        'auth.warning': '当前连接未加密，请仅在可信网络中输入令牌。',
+        'auth.invalid': '访问令牌无效或已失效，请重新输入。',
+        'auth.failed': '暂时无法验证访问权限，请检查服务后重试。',
+        'auth.storage': '浏览器存储不可用，刷新后需重新登录。',
         'hero.title': 'files',
         'hero.subtitle': '上传 · 管理 · 下载',
         'server.copy': '复制',
@@ -199,7 +220,14 @@ function toggleLang() {
     syncUiState();
 }
 
+function readStorage(type, key) {
+    try { return window[type].getItem(key); } catch { return null; }
+}
+
 const state = {
+    authEnabled: false,
+    token: '',
+    session: null,
     currentRenameId: null,
     currentRenameName: '',
     activeLoads: 0,
@@ -207,7 +235,7 @@ const state = {
     isRenaming: false,
     loadRequestId: 0,
     theme: document.documentElement.dataset.theme || THEME_DARK,
-    lang: (localStorage.getItem(LANG_STORAGE_KEY) || (navigator.language.startsWith('zh') ? 'zh' : 'en')),
+    lang: readStorage('localStorage', LANG_STORAGE_KEY) || (navigator.language.startsWith('zh') ? 'zh' : 'en'),
     selectedUrl: '',
     pendingDeleteId: null,
     pendingDeleteName: '',
@@ -216,6 +244,16 @@ const state = {
 };
 
 const elements = {
+    workspace: document.getElementById('workspace'),
+    authPage: document.getElementById('authPage'),
+    authForm: document.getElementById('authForm'),
+    tokenInput: document.getElementById('tokenInput'),
+    rememberToken: document.getElementById('rememberToken'),
+    authWarning: document.getElementById('authWarning'),
+    authError: document.getElementById('authError'),
+    authRetry: document.getElementById('authRetry'),
+    loginBtn: document.getElementById('loginBtn'),
+    logoutBtn: document.getElementById('logoutBtn'),
     fileCount: document.getElementById('fileCount'),
     serverPanel: document.getElementById('serverPanel'),
     serverSelect: document.getElementById('serverSelect'),
@@ -250,7 +288,133 @@ const elements = {
     fileTemplate: document.getElementById('fileTemplate'),
 };
 
+function clearTokens() {
+    for (const type of ['localStorage', 'sessionStorage']) {
+        try { window[type].removeItem(TOKEN_KEY); } catch { /* Storage may be disabled. */ }
+    }
+}
+
+function showAuth(message = '', retry = false) {
+    elements.workspace.hidden = true;
+    elements.logoutBtn.hidden = true;
+    elements.authPage.hidden = false;
+    elements.authForm.hidden = retry;
+    elements.authRetry.hidden = !retry;
+    elements.authWarning.hidden = location.protocol === 'https:';
+    elements.authError.hidden = !message;
+    elements.authError.dataset.i18n = message;
+    elements.authError.textContent = message ? t(message) : '';
+    elements.tokenInput.setAttribute('aria-invalid', String(message === 'auth.invalid'));
+    if (!retry) elements.tokenInput.focus();
+}
+
+function signOut(message = '') {
+    clearTokens();
+    state.token = '';
+    state.session?.abort();
+    state.session = null;
+    state.loadRequestId++;
+    state.isDeleting = state.isRenaming = false;
+    closeDeleteModal();
+    closeRenameModal();
+    elements.deleteFileName.textContent = '';
+    elements.fileInput.value = '';
+    elements.toastStack.replaceChildren();
+    elements.qrModal.hidden = elements.serverPanel.hidden = true;
+    elements.serverSelect.classList.remove('open');
+    elements.serverSelectMenu.replaceChildren();
+    elements.serverSelectValue.textContent = elements.qrUrl.textContent = state.selectedUrl = '';
+    elements.qrImage.removeAttribute('src');
+    elements.authForm.reset();
+    renderFiles([], 0);
+    setProgress(false);
+    showAuth(message);
+}
+
+// Bearer credentials are only sent to this origin; never follow redirects with them.
+async function apiFetch(url, options = {}) {
+    const target = new URL(url, location.origin);
+    if (!state.session || target.origin !== location.origin || !target.pathname.startsWith('/api/')) {
+        throw new Error('Access denied');
+    }
+    const headers = new Headers(options.headers);
+    if (state.token) headers.set('Authorization', `Bearer ${state.token}`);
+    const { signal } = state.session;
+    const response = await fetch(target, {
+        ...options, headers, signal, mode: 'same-origin', redirect: 'error', cache: 'no-store',
+    });
+    signal.throwIfAborted();
+    if (response.status === 401) {
+        signOut('auth.invalid');
+        throw new Error('Unauthorized');
+    }
+    return response;
+}
+
+async function enterWorkspace(token = '', remember = false) {
+    if (state.session) return;
+    if (state.authEnabled && !/^[\x21-\x7e]+$/.test(token)) {
+        clearTokens();
+        showAuth('auth.invalid');
+        return;
+    }
+    state.session = new AbortController();
+    state.token = token;
+    elements.loginBtn.disabled = true;
+    const { signal } = state.session;
+    try {
+        const response = await apiFetch(`${API_BASE}/files`);
+        const result = await response.json();
+        if (signal.aborted) return;
+        if (!response.ok || result.code !== 0) throw new Error('Cannot load files');
+        elements.authForm.reset();
+        elements.authPage.hidden = true;
+        elements.workspace.hidden = false;
+        elements.logoutBtn.hidden = !state.authEnabled;
+        clearTokens();
+        if (state.authEnabled) {
+            try {
+                (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, token);
+            } catch {
+                showToast(t('auth.storage'));
+            }
+        }
+        renderFiles(result.data.files, result.data.total);
+        loadServerInfo();
+    } catch {
+        if (!signal.aborted) {
+            state.session = null;
+            state.token = '';
+            showAuth('auth.failed', !state.authEnabled);
+        }
+    } finally {
+        elements.loginBtn.disabled = false;
+    }
+}
+
+async function checkAccess() {
+    elements.authRetry.disabled = true;
+    try {
+        const response = await fetch(`${API_BASE}/auth/status`, { cache: 'no-store', redirect: 'error' });
+        const result = await response.json();
+        if (!response.ok || result.code !== 0 || typeof result.data?.enabled !== 'boolean') {
+            throw new Error('Invalid status');
+        }
+        state.authEnabled = result.data.enabled;
+        if (!state.authEnabled) return enterWorkspace();
+        const temporary = readStorage('sessionStorage', TOKEN_KEY);
+        const saved = temporary || readStorage('localStorage', TOKEN_KEY);
+        if (saved) return enterWorkspace(saved, !temporary);
+        showAuth();
+    } catch {
+        showAuth('auth.failed', true);
+    } finally {
+        elements.authRetry.disabled = false;
+    }
+}
+
 function showToast(message, type = 'info') {
+    if (elements.workspace.hidden) return;
     const toast = document.createElement('div');
     toast.className = `toast ${type}`;
     toast.textContent = message;
@@ -482,11 +646,12 @@ function selectServerUrl(url) {
 }
 
 async function loadServerInfo() {
+    const session = state.session;
     try {
-        const response = await fetch(`${API_BASE}/serverInfo`);
+        const response = await apiFetch(`${API_BASE}/serverInfo`);
         const result = await response.json();
 
-        if (result.code !== 0 || !result.data?.urls?.length) {
+        if (session !== state.session || result.code !== 0 || !result.data?.urls?.length) {
             return;
         }
 
@@ -508,8 +673,8 @@ async function loadServerInfo() {
 
         selectServerUrl(result.data.urls[0]);
         elements.serverPanel.hidden = false;
-    } catch (error) {
-        console.warn('Failed to load server info:', error);
+    } catch {
+        elements.serverPanel.hidden = true;
     }
 }
 
@@ -558,13 +723,14 @@ async function copyToClipboard() {
 }
 
 async function loadFiles() {
+    if (elements.workspace.hidden) return;
     const requestId = ++state.loadRequestId;
     state.activeLoads += 1;
     setLoading(true);
     syncUiState();
 
     try {
-        const response = await fetch(`${API_BASE}/files`);
+        const response = await apiFetch(`${API_BASE}/files`);
         const result = await response.json();
         if (requestId !== state.loadRequestId) {
             return;
@@ -608,6 +774,8 @@ function finishUpload() {
 }
 
 function uploadFile(file) {
+    if (elements.workspace.hidden || !state.session) return;
+    const { signal } = state.session;
     beginUpload(file.name);
 
     const formData = new FormData();
@@ -626,6 +794,11 @@ function uploadFile(file) {
 
         xhr.addEventListener('load', async () => {
             try {
+                if (signal.aborted) return;
+                if (xhr.status === 401) {
+                    signOut('auth.invalid');
+                    return;
+                }
                 const response = JSON.parse(xhr.responseText || '{}');
                 if (response.code === 0) {
                     showToast(t('toast.upload_success', { name: file.name }), 'success');
@@ -633,6 +806,8 @@ function uploadFile(file) {
                 } else {
                     showToast(response.message || t('toast.upload_failed'), 'error');
                 }
+            } catch {
+                showToast(t('toast.upload_failed'), 'error');
             } finally {
                 finishUpload();
             }
@@ -643,17 +818,22 @@ function uploadFile(file) {
             showToast(t('toast.network_error'), 'error');
         });
 
-        xhr.open('POST', `${API_BASE}/upload`);
+        const abort = () => xhr.abort();
+        xhr.addEventListener('abort', finishUpload);
+        xhr.addEventListener('loadend', () => signal.removeEventListener('abort', abort));
+        signal.addEventListener('abort', abort, { once: true });
+        xhr.open('POST', `${location.origin}${API_BASE}/upload`);
+        if (state.token) xhr.setRequestHeader('Authorization', `Bearer ${state.token}`);
         xhr.send(formData);
     } catch (error) {
         finishUpload();
-        showToast(t('toast.upload_failed') + ': ' + error.message, 'error');
+        showToast(t('toast.upload_failed'), 'error');
     }
 }
 
 async function downloadFile(id, fileName) {
     try {
-        const response = await fetch(`${API_BASE}/download/${encodeURIComponent(id)}`);
+        const response = await apiFetch(`${API_BASE}/download/${encodeURIComponent(id)}`);
         const contentType = response.headers.get('Content-Type') || '';
 
         if (contentType.includes('application/json')) {
@@ -703,7 +883,7 @@ async function confirmDeleteFile() {
     elements.confirmDelete.textContent = t('modal.deleting');
 
     try {
-        const response = await fetch(`${API_BASE}/files/${encodeURIComponent(state.pendingDeleteId)}`, {
+        const response = await apiFetch(`${API_BASE}/files/${encodeURIComponent(state.pendingDeleteId)}`, {
             method: 'DELETE',
         });
         const data = await response.json();
@@ -768,7 +948,7 @@ async function confirmRename() {
     let renameSucceeded = false;
 
     try {
-        const response = await fetch(`${API_BASE}/files/${encodeURIComponent(state.currentRenameId)}`, {
+        const response = await apiFetch(`${API_BASE}/files/${encodeURIComponent(state.currentRenameId)}`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
@@ -826,6 +1006,13 @@ function handleFileActionClick(target) {
 }
 
 function bindEvents() {
+    elements.authForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        enterWorkspace(elements.tokenInput.value.trim(), elements.rememberToken.checked);
+    });
+    elements.authRetry.addEventListener('click', checkAccess);
+    elements.logoutBtn.addEventListener('click', () => signOut());
+
     elements.selectBtn.addEventListener('click', () => {
         if (isUploadingFiles()) {
             return;
@@ -953,8 +1140,7 @@ function init() {
     applyLang();
     syncUiState();
     bindEvents();
-    loadServerInfo();
-    loadFiles();
+    checkAccess();
 }
 
 document.addEventListener('DOMContentLoaded', init);

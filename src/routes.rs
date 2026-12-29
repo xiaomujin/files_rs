@@ -53,20 +53,79 @@ fn build_router(config: &Config) -> Router {
                 .hoop(SecureMaxSize(1024 * 1024 * 1024 * 10))
                 .post(handle_upload),
         )
-        .push(Router::with_path("/download/{id}").get(handle_download))
+        .push(
+            Router::with_path("/download/{id}")
+                .hoop(isolate_files)
+                .get(handle_download),
+        )
         .push(Router::with_path("/files/{id}").delete(delete_file))
         .push(Router::with_path("/files/{id}").put(rename_file));
 
     Router::new()
         .push(Router::with_path("/api").push(api_router))
         .push(
-            Router::with_path("/storage/{**path}").get(
-                StaticDir::new(config.storage_path.clone())
-                    .auto_list(true)
-                    .include_dot_files(false),
-            ),
+            Router::with_path("/storage/{**path}")
+                .hoop(isolate_files)
+                .get(
+                    StaticDir::new(config.storage_path.clone())
+                        .disposition_type("attachment")
+                        .auto_list(true)
+                        .include_dot_files(false),
+                ),
         )
         .push(Router::with_path("{*path}").get(serve_static_file))
+}
+
+// 目录列表仍可浏览；上传的文件默认下载，只有非主动媒体类型可内联。
+#[handler]
+async fn isolate_files(
+    req: &mut Request,
+    depot: &mut Depot,
+    res: &mut Response,
+    ctrl: &mut FlowCtrl,
+) {
+    use header::HeaderValue;
+    ctrl.call_next(req, depot, res).await;
+    let headers = res.headers_mut();
+    headers.insert(
+        header::X_CONTENT_TYPE_OPTIONS,
+        HeaderValue::from_static("nosniff"),
+    );
+    headers.insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static("sandbox; default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"));
+    headers.insert(
+        header::REFERRER_POLICY,
+        HeaderValue::from_static("no-referrer"),
+    );
+    let mime = headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|h| h.to_str().ok())
+        .and_then(|v| v.split(';').next());
+    if matches!(
+        mime,
+        Some(
+            "image/png"
+                | "image/jpeg"
+                | "image/gif"
+                | "image/webp"
+                | "image/avif"
+                | "video/mp4"
+                | "video/webm"
+                | "audio/mpeg"
+                | "audio/ogg"
+                | "audio/wav"
+        )
+    ) {
+        headers.insert(
+            header::CONTENT_DISPOSITION,
+            HeaderValue::from_static("inline"),
+        );
+    } else if headers.contains_key(header::CONTENT_DISPOSITION) {
+        // 即使作为脚本子资源请求，也不能让浏览器按 JavaScript 等主动类型解析。
+        headers.insert(
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("application/octet-stream"),
+        );
+    }
 }
 
 #[cfg(test)]
@@ -163,6 +222,17 @@ mod tests {
             .await;
         assert_eq!(res.status_code, Some(StatusCode::OK));
         assert_eq!(res.headers()[header::ACCESS_CONTROL_ALLOW_ORIGIN], "*");
+        assert_eq!(res.headers()[header::X_CONTENT_TYPE_OPTIONS], "nosniff");
+        assert_eq!(
+            res.headers()[header::CONTENT_TYPE],
+            "application/octet-stream"
+        );
+        assert!(
+            res.headers()[header::CONTENT_DISPOSITION]
+                .to_str()
+                .unwrap()
+                .starts_with("attachment")
+        );
         let exposed = res.headers()[header::ACCESS_CONTROL_EXPOSE_HEADERS]
             .to_str()
             .unwrap();
