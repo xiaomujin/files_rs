@@ -19,6 +19,11 @@ const I18N = {
         // server
         'server.copy': 'Copy',
         'server.qr': 'QR Code',
+        'server.ipv4': 'IPv4 · LAN',
+        'server.ula': 'IPv6 · Private (ULA)',
+        'server.global': 'IPv6 · Global unicast',
+        'server.loopback4': 'IPv4 · This device only',
+        'server.loopback6': 'IPv6 · This device only',
         // upload
         'upload.eyebrow': '01 · UPLOAD',
         'upload.title': 'upload',
@@ -94,6 +99,11 @@ const I18N = {
         'hero.subtitle': '上传 · 管理 · 下载',
         'server.copy': '复制',
         'server.qr': '二维码',
+        'server.ipv4': 'IPv4 · 局域网',
+        'server.ula': 'IPv6 · 内网 (ULA)',
+        'server.global': 'IPv6 · 全球单播',
+        'server.loopback4': 'IPv4 · 仅本机',
+        'server.loopback6': 'IPv6 · 仅本机',
         'upload.eyebrow': '01 · 上传',
         'upload.title': '上传',
         'upload.choose': '选择文件',
@@ -447,15 +457,25 @@ function renderFiles(files, total) {
 }
 
 function generateQRCode(text) {
-    const size = 240;
-    return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(text)}`;
+    const qr = qrcode(0, 'M');
+    qr.addData(text);
+    qr.make();
+    return qr.createDataURL(8);
+}
+
+function serverAddressLabel(url) {
+    const host = new URL(url).hostname;
+    if (host.startsWith('127.')) return 'server.loopback4';
+    if (host === '[::1]') return 'server.loopback6';
+    if (!host.startsWith('[')) return 'server.ipv4';
+    return /^\[f[cd][0-9a-f]{2}:/i.test(host) ? 'server.ula' : 'server.global';
 }
 
 function selectServerUrl(url) {
     state.selectedUrl = url;
     elements.serverSelectValue.textContent = url;
-    elements.serverSelectMenu.querySelectorAll('.server-select__option').forEach(li => {
-        li.classList.toggle('selected', li.dataset.value === url);
+    elements.serverSelectMenu.querySelectorAll('.server-select__option').forEach(option => {
+        option.classList.toggle('selected', option.dataset.value === url);
     });
     elements.serverSelect.classList.remove('open');
     updateQRCode(url);
@@ -473,10 +493,16 @@ async function loadServerInfo() {
         elements.serverSelectMenu.innerHTML = '';
         result.data.urls.forEach(url => {
             const li = document.createElement('li');
-            li.className = 'server-select__option';
-            li.dataset.value = url;
-            li.textContent = url;
-            li.addEventListener('click', () => selectServerUrl(url));
+            const option = document.createElement('button');
+            option.type = 'button';
+            option.className = 'server-select__option';
+            option.dataset.value = url;
+            const label = document.createElement('small');
+            label.dataset.i18n = serverAddressLabel(url);
+            label.textContent = t(label.dataset.i18n);
+            option.append(label, url);
+            option.addEventListener('click', () => selectServerUrl(url));
+            li.appendChild(option);
             elements.serverSelectMenu.appendChild(li);
         });
 

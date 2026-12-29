@@ -22,7 +22,9 @@ pub async fn handle_upload(req: &mut Request) -> Result<ApiResponse<FileInfo>, A
         ),
         Ok(None) => return Err(ApiError::MissingParam),
         Err(ParseError::PayloadTooLarge) => return Err(ApiError::FileTooLarge),
-        Err(ParseError::InvalidContentType | ParseError::NotMultipart | ParseError::NotFormData) => {
+        Err(
+            ParseError::InvalidContentType | ParseError::NotMultipart | ParseError::NotFormData,
+        ) => {
             return Err(ApiError::InvalidContentType);
         }
         Err(e) => return Err(ApiError::InvalidBody(e.to_string())),
@@ -144,63 +146,12 @@ pub async fn rename_file(req: &mut Request) -> Result<ApiResponse<RenameData>, A
         .await
         .map_err(|e| ApiError::RenameFailed(e.to_string()))?;
 
-    Ok(ApiResponse::ok(RenameData { new_name: unique_new_name }))
+    Ok(ApiResponse::ok(RenameData {
+        new_name: unique_new_name,
+    }))
 }
 
 #[handler]
 pub async fn get_server_info() -> Result<ApiResponse<ServerInfo>, ApiError> {
-    let config = get_config();
-    let port = config.port;
-
-    // 获取本机所有内网 IP
-    let local_ips = get_local_ips();
-
-    // 生成访问 URL 列表
-    let urls: Vec<String> = local_ips
-        .iter()
-        .map(|ip| format!("http://{}:{}", ip, port))
-        .collect();
-
-    Ok(ApiResponse::ok(ServerInfo {
-        local_ips,
-        port,
-        urls,
-    }))
-}
-
-fn get_local_ips() -> Vec<String> {
-    use std::net::IpAddr;
-
-    let mut ips = Vec::new();
-
-    if let Ok(interfaces) = local_ip_address::list_afinet_netifas() {
-        for (_name, ip) in interfaces {
-            match ip {
-                IpAddr::V4(ipv4) => {
-                    // 过滤掉 127.0.0.1 和其他非内网地址
-                    if !ipv4.is_loopback() && is_private_ipv4(&ipv4) {
-                        ips.push(ipv4.to_string());
-                    }
-                }
-                _ => {}
-            }
-        }
-    }
-
-    // 如果没有找到任何 IP，返回 localhost
-    if ips.is_empty() {
-        ips.push("127.0.0.1".to_string());
-    }
-
-    ips
-}
-
-fn is_private_ipv4(ip: &std::net::Ipv4Addr) -> bool {
-    let octets = ip.octets();
-    // 10.0.0.0/8
-    octets[0] == 10
-        // 172.16.0.0/12
-        || (octets[0] == 172 && octets[1] >= 16 && octets[1] <= 31)
-        // 192.168.0.0/16
-        || (octets[0] == 192 && octets[1] == 168)
+    Ok(ApiResponse::ok(ServerInfo::local(get_config())))
 }

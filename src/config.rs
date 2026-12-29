@@ -8,6 +8,8 @@ pub struct Config {
     pub bind: String,
     pub port: u16,
     pub storage_path: PathBuf,
+    #[serde(skip)]
+    pub listeners: Vec<std::net::IpAddr>,
 }
 
 impl Default for Config {
@@ -16,6 +18,7 @@ impl Default for Config {
             bind: "*".into(),
             port: 3000,
             storage_path: "./uploads".into(),
+            listeners: Vec::new(),
         }
     }
 }

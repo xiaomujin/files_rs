@@ -378,12 +378,15 @@ body {
 
 .server-panel {
     display: inline-flex;
+    max-width: 100%;
     margin-bottom: var(--space-2xl);
     animation: reveal var(--dur-long) var(--ease-out) 180ms backwards;
 }
 
 .server-row {
     display: flex;
+    min-width: 0;
+    align-items: center;
     gap: var(--space-xs);
     padding: var(--space-xs);
     background: var(--color-paper-2);
@@ -425,9 +428,7 @@ body {
 
 .server-select__value {
     flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 
 .server-select__arrow {
@@ -454,6 +455,7 @@ body {
     max-height: 200px;
     overflow-y: auto;
     box-shadow: var(--shadow-card);
+    visibility: hidden;
     opacity: 0;
     transform: translateY(-4px);
     pointer-events: none;
@@ -462,12 +464,17 @@ body {
 }
 
 .server-select.open .server-select__menu {
+    visibility: visible;
     opacity: 1;
     transform: translateY(0);
     pointer-events: auto;
 }
 
 .server-select__option {
+    width: 100%;
+    border: none;
+    background: transparent;
+    text-align: left;
     padding: var(--space-xs) var(--space-sm);
     border-radius: calc(var(--radius-sm) - 2px);
     color: var(--color-ink-2);
@@ -476,9 +483,13 @@ body {
     cursor: pointer;
     transition: background var(--dur-micro) var(--ease-out),
                 color var(--dur-micro) var(--ease-out);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+}
+
+.server-select__option small {
+    display: block;
+    color: var(--color-muted);
+    margin-bottom: var(--space-3xs);
 }
 
 .server-select__option:hover {
@@ -1144,6 +1155,7 @@ body {
 }
 
 .qr-image {
+    image-rendering: pixelated;
     width: 220px;
     height: 220px;
     padding: var(--space-md);
