@@ -160,5 +160,29 @@ mod tests {
         let old: Config = json5::from_str("{ bind: '0.0.0.0' }").unwrap();
         assert_eq!(old.bind, "0.0.0.0");
         assert_eq!(old.port, 3000);
+        assert!(!old.auth.enabled && !old.tls.enabled);
+        assert_eq!(old.scheme(), "http");
+    }
+
+    #[test]
+    fn missing_config_is_created_once_and_bad_settings_are_preserved() {
+        let dir =
+            std::env::temp_dir().join(format!("localfiles-config-{:032x}", rand::random::<u128>()));
+        std::fs::create_dir(&dir).unwrap();
+        let path = dir.join("config.json5");
+        let cfg = Config::read_or_create(&path).unwrap();
+        assert_eq!(cfg.bind, "*");
+        assert!(!cfg.auth.enabled && !cfg.tls.enabled);
+        for bad in [
+            "{invalid",
+            "{auth:{enabled:true,token:'short'}}",
+            "{tls:{enable:true}}",
+        ] {
+            std::fs::write(&path, bad).unwrap();
+            assert!(Config::read_or_create(&path).is_err());
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), bad);
+        }
+        std::fs::remove_file(&path).unwrap();
+        std::fs::remove_dir(dir).unwrap();
     }
 }

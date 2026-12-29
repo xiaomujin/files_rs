@@ -27,8 +27,12 @@ jobs:
           target: ${{ matrix.target }}
       - name: Install musl tools
         run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: Run tests
+        run: cargo test --locked --target ${{ matrix.target }}
       - name: Run cargo build
-        run: cargo build --release --target ${{ matrix.target }}
+        run: cargo build --locked --release --target ${{ matrix.target }}
+      - name: Check standalone executable
+        run: python3 tests/smoke.py target/${{ matrix.target }}/release/LocalFiles
       - name: Upload artifact
         uses: actions/upload-artifact@v6
         with:
@@ -50,8 +54,12 @@ jobs:
         with:
           toolchain: nightly
           target: ${{ matrix.target }}
+      - name: Run tests
+        run: cargo test --locked --target ${{ matrix.target }}
       - name: Run cargo build
-        run: cargo build --release --target ${{ matrix.target }}
+        run: cargo build --locked --release --target ${{ matrix.target }}
+      - name: Check standalone executable
+        run: python tests/smoke.py target/${{ matrix.target }}/release/LocalFiles.exe
       - name: Upload artifact
         uses: actions/upload-artifact@v6
         with:
@@ -73,8 +81,12 @@ jobs:
         with:
           toolchain: nightly
           target: ${{ matrix.target }}
+      - name: Run tests
+        run: cargo test --locked --target ${{ matrix.target }}
       - name: Run cargo build
-        run: cargo build --release --target ${{ matrix.target }}
+        run: cargo build --locked --release --target ${{ matrix.target }}
+      - name: Check standalone executable
+        run: python3 tests/smoke.py target/${{ matrix.target }}/release/LocalFiles
       - name: Upload artifact
         uses: actions/upload-artifact@v6
         with:

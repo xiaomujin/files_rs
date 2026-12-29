@@ -2,11 +2,15 @@
 
 一个基于 Rust + Salvo 的本地文件管理服务，提供上传、下载、列表查看、重命名和删除功能，并内置一个原生前端页面用于直接在浏览器中管理文件。
 
+> **升级提示**：新安装默认同时监听 IPv4 和 IPv6，认证和 HTTPS 默认关闭。已有 `bind: "0.0.0.0"` 仍只监听 IPv4。要启用双栈，请手动改成 `bind: "*"` 并重启。公网部署前请先配置随机令牌、可信 HTTPS 证书和入站防火墙规则，不要将未认证的实例暴露给不可信网络。
+
 ## 功能特性
 
 - 文件上传（支持最大 10GB），自动处理重名文件
 - 文件列表查看，按最新上传时间排序，返回文件大小与 MIME 类型
-- 文件下载
+- 浏览器原生下载，支持 Range、HEAD 和 30 分钟临时下载凭证
+- IPv4 / IPv6 单栈或双栈监听，展示访问地址并在浏览器本地生成二维码
+- 可选 Bearer Token 认证和 Rustls HTTPS
 - 文件重命名（带重名冲突保护）
 - 文件删除
 - 统一 API 响应格式，结构化错误码
@@ -32,6 +36,9 @@
 src/
   config.rs              # 配置加载与 config.json5 管理
   main.rs                # 服务启动入口
+  network.rs             # 同端口监听与 Rustls
+  auth.rs                # 令牌校验与认证状态
+  tickets.rs             # 下载凭证与文件版本校验
   routes.rs              # 路由装配与中间件配置
   response.rs            # 统一 API 响应与错误码定义
   handlers/
@@ -47,64 +54,61 @@ static/
   index.html             # 前端页面入口
   css/app.css            # 前端样式（含浅色/深色主题）
   js/app.js              # 前端交互逻辑
+  js/qrcode.js           # qrcode-generator 2.0.4（MIT，许可见文件头）
+tests/smoke.py           # 使用临时目录的端到端测试
 .github/workflows/
   rust.yml               # GitHub Actions 多平台构建
 ```
 
 ## 运行要求
 
-- Rust nightly 工具链
-- Cargo
-
-本项目使用 Rust 2024 Edition，需要 nightly 工具链：
-
-```bash
-rustup default nightly
-```
+发布版只需解压可执行程序。源码构建需要支持 Rust 2024 Edition 的近期 Rust 工具链、Cargo 与本机 C 编译工具（Windows 使用 MSVC），不需要切换全局默认工具链。
 
 ## 本地运行
 
-1. 克隆项目
-2. 启动服务
+Windows 可直接运行 `LocalFiles.exe`。从源码启动：
 
 ```bash
-cargo run
+cargo run --locked
 ```
 
-默认监听地址：
-
-```text
-http://0.0.0.0:3000
-```
-
-启动后直接在浏览器访问即可使用。
+启动后访问 `http://127.0.0.1:3000` 或 `http://[::1]:3000`。IPv6 地址在 URL 中必须加方括号。`0.0.0.0` 和 `::` 是监听通配地址，不是可分享的目标地址。
 
 ## 配置
 
-项目通过可执行文件同目录下的 `config.json5` 进行配置。首次启动时会自动生成默认配置文件。
+程序读取可执行文件同目录的 `config.json5`。只在文件不存在时创建默认配置；旧配置缺少 `auth` 或 `tls` 时按关闭处理。也可以在首次启动前手动创建，避免在未设置认证时监听所有接口。修改后须重启。
 
 ```json5
 {
-    // 绑定地址
-    bind: "0.0.0.0",
-    // 服务端口号
+    bind: "*",
     port: 3000,
-    // 文件上传存储路径
     storage_path: "./uploads",
+    auth: { enabled: false, token: "" },
+    tls: { enabled: false, cert: "./cert.pem", key: "./key.pem" },
 }
 ```
 
-| 字段 | 默认值 | 说明 |
-| --- | --- | --- |
-| `bind` | `0.0.0.0` | 服务绑定地址 |
-| `port` | `3000` | 服务端口 |
-| `storage_path` | `./uploads` | 上传文件的存储目录 |
+| `bind` | 监听范围 |
+| --- | --- |
+| `"*"` | 同端口 IPv4 + IPv6，只有系统不支持其中一种协议时才降级 |
+| `"0.0.0.0"` / `"::"` | 分别只监听所有 IPv4 / IPv6 接口 |
+| `"127.0.0.1"` / `"::1"` | 分别只监听本机 IPv4 / IPv6 回环 |
+| 指定本机 IP | 仅监听指定地址，不自动扩大范围 |
 
-程序启动时会自动创建存储目录。
+`storage_path` 相对于**进程工作目录**，自动创建。建议使用专用绝对路径；不要把配置、密钥或程序放进共享目录。配置无法读取、语法或字段错误、认证开启但令牌不合格、端口冲突等均拒绝启动，不会以默认配置覆盖原文件。
+
+### 认证与 HTTPS
+
+1. 在终端运行 `LocalFiles.exe --generate-token`（从源码可用 `cargo run --locked -- --generate-token`）。命令只输出 64 个十六进制字符，不启动服务或改写配置。
+2. 将结果填入 `auth.token` 并设 `auth.enabled: true`。令牌须为至少 32 个非空白可见 ASCII 字符。限制配置文件读取权限，不要将令牌放入 URL、二维码或版本库。持有者拥有完整文件操作权限。
+3. 设 `tls.enabled: true`，提供 PEM 证书链（叶证书在前）和匹配的未加密 PEM 私钥。二者相对路径以**配置文件目录**为基准。证书或私钥无法加载、二者不匹配时拒绝启动，不会回退到 HTTP。同一端口只提供 HTTPS，没有 HTTP 跳转。客户端仍需校验证书有效期、信任链及访问域名/IP；二维码使用 IP，须有对应的 IP SAN。
+4. 使用 `https://[IPv6地址]:3000` 或与证书匹配的主机名访问。内置页面默认将令牌保存在 `sessionStorage`，勾选记住后改用 `localStorage`。退出及收到 401 会清除当前页面使用的浏览器存储；退出不会使其他客户端上的固定令牌失效。轮换令牌需修改配置并重启，重启也会清空下载凭证。
+
+如果本机回环可访问而外部设备无法访问，请分别核对网络是否有 IPv6 路由、Windows 防火墙及路由器入站规则。程序不更改防火墙。地址列表按实际监听展示私网 IPv4、IPv6 ULA、全球单播地址，过滤链路本地、组播和重复地址，必要时回退到本机回环。全球单播地址不代表公网一定可达。
 
 ## API 概览
 
-所有 API 返回统一格式：
+除文件流外，业务 API 返回统一 JSON 格式：
 
 ```json
 {
@@ -115,6 +119,8 @@ http://0.0.0.0:3000
 ```
 
 错误时 `code` 非零，`data` 为 `null`。
+
+`GET /api/auth/status` 公开返回 `data.enabled`。开启认证后，除该接口、真正的跨域预检和有效临时下载链接外，访问 `/api`、`/storage` 及其子路径必须携带 `Authorization: Bearer <token>`。缺少或无效时返回 HTTP 401 和 `WWW-Authenticate: Bearer`。`GET /api/serverInfo` 返回 `local_ips`、`port` 和带协议的 `urls`。
 
 ### 获取文件列表
 
@@ -135,7 +141,13 @@ Content-Type: multipart/form-data
 
 ```http
 GET /api/download/{id}
+HEAD /api/download/{id}
+POST /api/download-ticket/{id}
 ```
+
+`id` 为 URL 编码后的单段文件名。直接 GET/HEAD 支持 `Range`。需要浏览器原生下载时，先携带 Bearer 令牌 POST 申请，再使用返回的 `data.url`（相对地址）下载，`data.expires_in` 固定为 1800 秒。未开启认证时无需申请，直接访问下载地址即可。
+
+临时凭证只适用于指定文件版本的 GET/HEAD，30 分钟内可重复请求分段，超时不切断已开始的传输。删除、重命名、替换或重启后须重新申请。凭证仅保存在内存中，最多 128 个有效凭证，达到上限返回 HTTP 429（业务码 305）。临时链接仍属于敏感信息，请避免记录完整查询串，尤其是反向代理访问日志。
 
 ### 删除文件
 
@@ -168,10 +180,10 @@ Content-Type: application/json
 
 ## 跨域访问（CORS）
 
-**服务没有身份认证。** 只要浏览器能连接到服务，任意来源的网页都可能读取、上传、重命名或删除文件。请勿将服务直接暴露到公网或用于存放敏感文件。
+**认证默认关闭。** 只要浏览器能连接到未认证的服务，任意来源的网页都可能读取、上传、重命名或删除文件。CORS 不代替身份认证。
 
 - `/api` 和 `/storage` 及其子路径固定允许所有来源（`*`）跨域访问，不启用跨域凭据。内置首页、CSS 和 JavaScript 不返回跨域许可头。
-- 预检允许 `GET`、`HEAD`、`POST`、`PUT`、`DELETE`、`OPTIONS`，允许请求头为 `*`，预检结果可缓存 3600 秒。各接口实际支持的方法仍由路由决定。
+- 预检允许 `GET`、`HEAD`、`POST`、`PUT`、`DELETE`、`OPTIONS`，请求头允许 `*` 且显式允许 `Authorization`，预检结果可缓存 3600 秒。各接口实际支持的方法仍由路由决定。
 - 跨域脚本可读取响应中存在的 `Content-Disposition`、`Content-Length`、`Content-Range`、`Accept-Ranges`、`ETag` 和 `Last-Modified`。
 
 ## 前端说明
@@ -179,7 +191,8 @@ Content-Type: application/json
 前端页面通过 `RustEmbed` 嵌入到服务二进制中：
 
 - `/{*path}` 提供前端页面与静态资源
-- `/storage/{**path}` 直接访问上传文件目录（支持目录列表）
+- `/storage/{**path}` 支持目录列表和文件访问；开启认证时需要请求头，浏览器地址栏不会自动附加令牌。仅允许指定图片、音频和视频类型内联，其余上传内容强制作为附件下载，并设置 `nosniff` 和沙箱 CSP。
+- 地址二维码在本地生成，不包含令牌，不再将地址发给第三方二维码服务。页面的外部字体加载失败不影响功能。
 
 前端支持：
 
@@ -196,14 +209,26 @@ Content-Type: application/json
 开发检查：
 
 ```bash
-cargo check
+cargo check --locked --all-targets
+cargo test --locked
+cargo fmt --all -- --check
+cargo clippy --locked --all-targets -- -D warnings
 ```
 
 发布构建：
 
 ```bash
-cargo build --release
+cargo build --release --locked
 ```
+
+使用 Python 3.10+ 标准库验证发布程序（Windows 文件名加 `.exe`）：
+
+```bash
+python tests/smoke.py target/release/LocalFiles
+python tests/smoke.py target/release/LocalFiles --dual-stack --cert test-cert.pem --key test-key.pem
+```
+
+测试复制程序到临时目录，默认只使用回环地址；`--dual-stack` 会额外短暂开启受随机令牌保护的全接口监听。HTTPS 用例需要带 `127.0.0.1` IP SAN 的可信测试证书及对应私钥。自动化测试不验证真实公网可达性。
 
 ## CI
 
@@ -215,7 +240,7 @@ cargo build --release
 
 工作流文件：`.github/workflows/rust.yml`
 
-CI 会在 `master` 分支的 push / pull request 时执行构建，并上传产物。
+CI 在 `master` 分支的 push / pull request 时执行各平台 Rust 测试、锁定依赖的发布构建和独立程序冒烟检查，全部通过后上传对应产物。
 
 ## 注意事项
 

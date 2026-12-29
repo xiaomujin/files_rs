@@ -146,9 +146,29 @@ pub async fn bind(host: &str, port: u16) -> io::Result<Bound> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn conflicts_and_permissions_never_trigger_fallback() {
+        for kind in [
+            io::ErrorKind::AddrInUse,
+            io::ErrorKind::PermissionDenied,
+            io::ErrorKind::AddrNotAvailable,
+        ] {
+            assert!(!unsupported(&io::Error::from(kind)));
+        }
+        #[cfg(windows)]
+        assert!(unsupported(&io::Error::from_raw_os_error(10047)));
+        #[cfg(unix)]
+        assert!(unsupported(&io::Error::from_raw_os_error(
+            libc::EAFNOSUPPORT
+        )));
+    }
+
     #[tokio::test]
     async fn explicit_binds_do_not_expand_or_hide_conflicts() {
         for host in ["127.0.0.1", "::1", "[::1]"] {
+            if host.contains(':') && std::net::TcpListener::bind("[::1]:0").is_err() {
+                continue;
+            }
             let listener = bind(host, 0).await.unwrap();
             let addr = listener.first.local_addr().unwrap();
             assert!(listener.second.is_none() && addr.ip().is_loopback());
