@@ -1,6 +1,7 @@
 mod config;
 mod handlers;
 mod models;
+mod network;
 mod response;
 mod routes;
 mod services;
@@ -11,12 +12,23 @@ use salvo::prelude::*;
 #[tokio::main]
 async fn main() {
     tracing_subscriber::fmt().init();
+    if let Err(e) = run().await {
+        eprintln!("启动失败: {e}");
+        std::process::exit(1);
+    }
+}
 
-    let config = config::get_config();
-    let service = routes::build_service(config);
-
-    let addr = config.addr();
-    println!("服务启动于: {}", addr);
-    let acceptor = TcpListener::new(addr).bind().await;
-    Server::new(acceptor).serve(service).await;
+async fn run() -> std::io::Result<()> {
+    let mut config = config::Config::load()?;
+    let network::Bound { first, second } = network::bind(&config.bind, config.port).await?;
+    config.port = first.local_addr()?.port();
+    let service = routes::build_service(config::initialize(config));
+    if let Some(second) = second {
+        Server::new(salvo::conn::JoinedAcceptor::new(first, second))
+            .serve(service)
+            .await;
+    } else {
+        Server::new(first).serve(service).await;
+    }
+    Ok(())
 }

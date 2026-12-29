@@ -8,12 +8,14 @@ version = "0.1.2"
 dependencies = [
  "chrono",
  "json5",
+ "libc",
  "local-ip-address",
  "mime_guess",
  "rust-embed",
  "salvo",
  "serde",
  "serde_json",
+ "socket2",
  "tokio",
  "tracing-subscriber",
 ]
