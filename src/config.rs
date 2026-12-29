@@ -11,12 +11,40 @@ pub struct Auth {
 }
 
 #[derive(Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Tls {
+    pub enabled: bool,
+    #[serde(default = "default_cert")]
+    pub cert: PathBuf,
+    #[serde(default = "default_key")]
+    pub key: PathBuf,
+}
+
+fn default_cert() -> PathBuf {
+    "./cert.pem".into()
+}
+fn default_key() -> PathBuf {
+    "./key.pem".into()
+}
+
+impl Default for Tls {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            cert: default_cert(),
+            key: default_key(),
+        }
+    }
+}
+
+#[derive(Clone, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
     pub bind: String,
     pub port: u16,
     pub storage_path: PathBuf,
     pub auth: Auth,
+    pub tls: Tls,
     #[serde(skip)]
     pub listeners: Vec<std::net::IpAddr>,
 }
@@ -28,6 +56,7 @@ impl Default for Config {
             port: 3000,
             storage_path: "./uploads".into(),
             auth: Auth::default(),
+            tls: Tls::default(),
             listeners: Vec::new(),
         }
     }
@@ -41,14 +70,40 @@ const TEMPLATE: &str = r#"{
     storage_path: "./uploads",
     // 运行 LocalFiles --generate-token 获取随机令牌，开启后请使用 HTTPS
     auth: { enabled: false, token: "" },
+    // HTTPS 证书和私钥相对于本配置文件所在目录
+    tls: { enabled: false, cert: "./cert.pem", key: "./key.pem" },
 }
 "#;
 
 impl Config {
+    pub fn scheme(&self) -> &'static str {
+        if self.tls.enabled { "https" } else { "http" }
+    }
+
     pub fn load() -> io::Result<Self> {
         let path = std::env::current_exe()?.with_file_name("config.json5");
-        let config = Self::read_or_create(&path)?;
+        let mut config = Self::read_or_create(&path)?;
         std::fs::create_dir_all(&config.storage_path)?;
+        let root = config.storage_path.canonicalize()?;
+        if path.canonicalize()?.starts_with(&root) {
+            return Err(io::Error::other("存储目录不能包含服务配置文件"));
+        }
+        if config.tls.enabled {
+            let dir = path
+                .parent()
+                .ok_or_else(|| io::Error::other("配置目录不存在"))?;
+            config.tls.cert = dir.join(&config.tls.cert);
+            config.tls.key = dir.join(&config.tls.key);
+            if config
+                .tls
+                .key
+                .canonicalize()
+                .map_err(|e| io::Error::other(format!("无法读取 TLS 私钥: {e}")))?
+                .starts_with(&root)
+            {
+                return Err(io::Error::other("存储目录不能包含 TLS 私钥"));
+            }
+        }
         Ok(config)
     }
 

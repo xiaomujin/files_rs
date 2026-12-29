@@ -153,7 +153,7 @@ pub async fn list_files() -> Result<ApiResponse<FileListData>, ApiError> {
         }
     }
 
-    files.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+    files.sort_by_key(|file| std::cmp::Reverse(file.created_at));
     Ok(ApiResponse::ok(FileListData::new(files)))
 }
 

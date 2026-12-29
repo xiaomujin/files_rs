@@ -136,7 +136,7 @@ impl ServerInfo {
         let port = config.port;
         let urls = ips
             .iter()
-            .map(|ip| format!("http://{}", SocketAddr::new(*ip, port)))
+            .map(|ip| format!("{}://{}", config.scheme(), SocketAddr::new(*ip, port)))
             .collect();
         Self {
             local_ips: ips.iter().map(ToString::to_string).collect(),

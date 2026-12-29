@@ -1,3 +1,3 @@
 mod filename;
 
-pub use filename::{validate_filename, FilenameValidationError};
+pub use filename::{FilenameValidationError, validate_filename};

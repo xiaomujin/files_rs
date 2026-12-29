@@ -19,7 +19,8 @@ pub async fn serve_static_file(req: &mut Request, res: &mut Response) {
         let mime = mime_guess::from_path(path)
             .first_or_octet_stream()
             .to_string();
-        res.headers_mut().insert("content-type", mime.parse().unwrap());
+        res.headers_mut()
+            .insert("content-type", mime.parse().unwrap());
         let _ = res.write_body(content.data.to_vec());
     } else {
         res.status_code(StatusCode::NOT_FOUND);

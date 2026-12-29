@@ -1,7 +1,69 @@
+use rustls::ServerConfig;
 use salvo::conn::tcp::TcpAcceptor;
+use salvo::conn::{Acceptor, IntoConfigStream, Listener, rustls::RustlsListener};
+use salvo::prelude::{Server, Service};
 use std::io;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use tokio::net::TcpSocket;
+
+pub fn load_tls(tls: &crate::config::Tls) -> io::Result<Option<ServerConfig>> {
+    use rustls::pki_types::{CertificateDer, PrivateKeyDer, pem::PemObject};
+    if !tls.enabled {
+        return Ok(None);
+    }
+    let certs = CertificateDer::pem_file_iter(&tls.cert)
+        .map_err(|e| io::Error::other(format!("无法读取 TLS 证书：{e}")))?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|_| io::Error::other("TLS 证书格式错误"))?;
+    let key = PrivateKeyDer::from_pem_file(&tls.key)
+        .map_err(|_| io::Error::other("无法读取 TLS 私钥或格式错误"))?;
+    // 在监听前解析并检查叶证书与私钥，不能等到首次握手才发现错误。
+    let mut config =
+        ServerConfig::builder_with_provider(salvo::conn::rustls::default_crypto_provider())
+            .with_safe_default_protocol_versions()
+            .map_err(io::Error::other)?
+            .with_no_client_auth()
+            .with_single_cert(certs, key)
+            .map_err(|e| io::Error::other(format!("TLS 证书或私钥无效：{e}")))?;
+    config.alpn_protocols = vec![b"h2".to_vec(), b"http/1.1".to_vec()];
+    Ok(Some(config))
+}
+
+// 复用已完成双栈绑定的监听器和已验证的配置，不重新打开端口或读取证书。
+struct Ready<A>(A);
+impl<A: Acceptor + Send> Listener for Ready<A> {
+    type Acceptor = A;
+    async fn try_bind(self) -> salvo::Result<A> {
+        Ok(self.0)
+    }
+}
+
+struct StaticTls(ServerConfig);
+impl IntoConfigStream<ServerConfig> for StaticTls {
+    type Stream = futures_util::stream::Iter<std::iter::Once<ServerConfig>>;
+    fn into_stream(self) -> Self::Stream {
+        futures_util::stream::iter(std::iter::once(self.0))
+    }
+}
+
+pub async fn serve<A: Acceptor + Send + 'static>(
+    acceptor: A,
+    tls: Option<ServerConfig>,
+    service: Service,
+) -> io::Result<()>
+where
+    A::Stream: tokio::io::AsyncRead + tokio::io::AsyncWrite,
+{
+    if let Some(config) = tls {
+        let secure = RustlsListener::new(StaticTls(config), Ready(acceptor))
+            .try_bind()
+            .await
+            .map_err(io::Error::other)?;
+        Server::new(secure).try_serve(service).await
+    } else {
+        Server::new(acceptor).try_serve(service).await
+    }
+}
 
 pub struct Bound {
     pub first: TcpAcceptor,
