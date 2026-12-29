@@ -99,6 +99,7 @@ pub struct RenameRequest {
 
 #[derive(Debug, Serialize)]
 pub struct ServerInfo {
+    pub version: String,
     pub local_ips: Vec<String>,
     pub port: u16,
     pub urls: Vec<String>,
@@ -139,6 +140,7 @@ impl ServerInfo {
             .map(|ip| format!("{}://{}", config.scheme(), SocketAddr::new(*ip, port)))
             .collect();
         Self {
+            version: env!("CARGO_PKG_VERSION").into(),
             local_ips: ips.iter().map(ToString::to_string).collect(),
             port,
             urls,

@@ -55,11 +55,6 @@ jobs:
             name: macOS Apple Silicon
             src_bin: LocalFiles
             release_bin: LocalFiles-aarch64-apple-darwin
-          - os: macos-latest
-            target: x86_64-apple-darwin
-            name: macOS Intel
-            src_bin: LocalFiles
-            release_bin: LocalFiles-x86_64-apple-darwin
           - os: ubuntu-latest
             target: x86_64-unknown-linux-musl
             name: Linux x64

@@ -1,311 +1,200 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <meta http-equiv="Pragma" content="no-cache">
-    <meta http-equiv="Expires" content="0">
-    <title>files</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Geist:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>LocalFiles</title>
     <script>
-        (function () {
-            var root = document.documentElement;
-            var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            try {
-                var saved = localStorage.getItem('theme');
-                if (saved === 'light') {
-                    root.dataset.theme = 'lumen-day';
-                } else if (saved === 'dark') {
-                    root.dataset.theme = 'lumen';
-                } else {
-                    root.dataset.theme = prefersDark ? 'lumen' : 'lumen-day';
-                }
-            } catch (_) {
-                root.dataset.theme = prefersDark ? 'lumen' : 'lumen-day';
-            }
-        })();
+        // Apply the saved theme before the first paint, including pre-redesign values.
+        let theme;
+        try { theme = localStorage.getItem('theme'); } catch {}
+        const dark = theme === 'dark' || theme === 'lumen';
+        const light = theme === 'light' || theme === 'lumen-day';
+        document.documentElement.dataset.theme = dark || (!light && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
     </script>
     <link rel="stylesheet" href="/css/app.css">
+    <script defer src="/js/qrcode.js"></script>
+    <script defer src="/js/app.js"></script>
 </head>
 <body>
-    <div class="bg-gradient"></div>
-    <div class="bg-grid"></div>
-
-    <!-- N5 Floating pill nav -->
-    <nav class="nav-pill">
-        <span class="nav-wordmark">files</span>
-        <button class="lang-btn sign-out" id="logoutBtn" type="button" data-i18n="auth.logout" hidden>Sign out</button>
-        <button class="lang-btn" id="langToggle" data-i18n-aria="nav.lang">En</button>
-        <button class="theme-btn" id="themeToggle" data-i18n-aria="nav.theme">
-            <span class="theme-icon sun">☀</span>
-            <span class="theme-icon moon">☾</span>
-        </button>
-    </nav>
-
-    <main class="auth-page" id="authPage" hidden>
-        <section class="glass-card auth-card reveal" aria-labelledby="authTitle">
-            <div class="zone-eyebrow">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <rect x="4" y="10" width="16" height="11" rx="2"/>
-                    <path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/>
-                </svg>
-                LocalFiles
-            </div>
-            <h1 class="zone-title" id="authTitle" data-i18n="auth.title">Protected files</h1>
+    <svg class="symbols" aria-hidden="true" width="0" height="0">
+        <defs>
+            <path id="close" d="M6 6l12 12M6 18 18 6"/>
+            <path id="lock" d="M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3"/>
+            <path id="down" d="M6 9l6 6 6-6"/>
+            <path id="doc" d="M5 3q0-1 1-1h8l5 5v14q0 1-1 1H6q-1 0-1-1zM14 2v6h5M9 12h6M9 16h6"/>
+            <path id="archive" d="M3 4h18v4H3zM4 8v12h16V8M10 12h4"/>
+            <path id="audio" d="M9 17V5l12-2v12M9 9l12-2M9 17a3.3 3 0 1 1-6.6 0A3.3 3 0 1 1 9 17M21 15a3.3 3 0 1 1-6.6 0A3.3 3 0 1 1 21 15"/>
+            <path id="video" d="M4 5h10q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2zM16 10l6-4v12l-6-4"/>
+            <path id="photo" d="M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2z M3 17l5-5 4 4 4-5 5 5 M10 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0"/>
+        </defs>
+    </svg>
+    <header class="between">
+        <div class="brand">
+            <svg viewBox="0 0 38 38" aria-hidden="true"><path d="M4 22L16 10 23 17M15 24l7 7 12-12M6 31L31 6"/></svg>
+            LocalFiles
+        </div>
+        <nav>
+            <span id="connection" role="status" hidden></span>
+            <button id="langToggle" data-i18n-title="nav.lang">
+                <svg viewBox="0 0 24 24"><path d="M2 5h11M7 2v3M4 9q2 5 7 7M11 5q-1 8-9 13M12 21l5-13 5 13M14 17h6"/></svg>
+            </button>
+            <button id="themeToggle" data-i18n-title="nav.theme">
+                <svg class="sun" viewBox="0 0 24 24"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+                <svg class="moon" viewBox="0 0 24 24"><path d="M21 14a9 9 0 0 1-11-11A9.3 9.3 0 1 0 21 14z"/></svg>
+            </button>
+            <button id="logoutBtn" data-i18n-title="auth.logout" hidden>
+                <svg viewBox="0 0 24 24"><path d="M10 4H4v16h6M9 12h13m-5-5 5 5-5 5"/></svg><span data-i18n="auth.logout"></span>
+            </button>
+        </nav>
+    </header>
+    <main id="authPage" hidden>
+        <section class="panel auth-card" aria-labelledby="authTitle">
+            <svg viewBox="0 0 24 24"><use href="#lock"/></svg>
+            <h1 id="authTitle" data-i18n="auth.title"></h1>
             <form id="authForm" autocomplete="off">
-                <label for="tokenInput" data-i18n="auth.label">Access token</label>
+                <label for="tokenInput" data-i18n="auth.label"></label>
                 <input class="input" type="password" id="tokenInput" required autocomplete="off" spellcheck="false" autocapitalize="none" aria-describedby="authWarning authError">
-                <label class="remember-token">
-                    <input type="checkbox" id="rememberToken">
-                    <span data-i18n="auth.remember">Remember on this device</span>
-                </label>
-                <p class="auth-warning" id="authWarning" data-i18n="auth.warning" hidden>Unencrypted connection. Only continue on a trusted network.</p>
-                <button class="btn btn-primary" id="loginBtn" type="submit" data-i18n="auth.enter">Open files</button>
+                <label class="inline"><input type="checkbox" id="rememberToken"><span data-i18n="auth.remember"></span></label>
+                <p class="warning" id="authWarning" data-i18n="auth.warning" hidden></p>
+                <button class="btn primary" id="loginBtn" type="submit" data-i18n="auth.enter"></button>
             </form>
-            <p class="input-error" id="authError" role="alert" hidden></p>
-            <button class="btn btn-ghost" id="authRetry" type="button" data-i18n="auth.retry" hidden>Retry</button>
+            <p class="error" id="authError" role="alert" hidden></p>
+            <button class="btn" id="authRetry" data-i18n="auth.retry" hidden></button>
         </section>
     </main>
-
-    <div class="container" id="workspace" hidden>
-        <header class="hero reveal" style="--i: 0">
-            <div class="hero-eyebrow">
-                <span id="fileCount">0 files</span>
-            </div>
-            <h1 class="hero-title" data-i18n="hero.title">files</h1>
-            <p class="hero-subtitle" data-i18n="hero.subtitle">drop · manage · download</p>
-        </header>
-
-        <div class="server-panel" id="serverPanel" hidden>
-            <div class="server-row">
-                <div class="server-select" id="serverSelect">
-                    <button class="server-select__trigger" id="serverSelectTrigger" type="button">
-                        <span class="server-select__value" id="serverSelectValue"></span>
-                        <svg class="server-select__arrow" width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 4L5 7L8 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    </button>
-                    <ul class="server-select__menu" id="serverSelectMenu"></ul>
-                </div>
-                <button class="icon-btn copy-btn" id="copyBtn" data-i18n-title="server.copy">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="9" y="9" width="13" height="13" rx="2"/>
-                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-                    </svg>
-                </button>
-                <button class="icon-btn qr-btn" id="qrBtn" data-i18n-title="server.qr">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="3" y="3" width="7" height="7"/>
-                        <rect x="14" y="3" width="7" height="7"/>
-                        <rect x="14" y="14" width="7" height="7"/>
-                        <rect x="3" y="14" width="7" height="7"/>
-                    </svg>
-                </button>
-            </div>
-        </div>
-
-        <!-- Meter strip -->
-        <aside class="meter reveal" style="--i: 1" data-i18n-aria="meter.aria">
-            <p class="meter__label" data-i18n="meter.signal">SIGNAL · READY</p>
-            <div class="meter__bars" id="meterBars"></div>
-            <p class="meter__label" data-i18n="meter.drift">DRIFT · 0.00 σ</p>
-        </aside>
-
+    <div id="workspace" hidden>
         <main class="workspace">
-            <section class="glass-card upload-zone reveal" style="--i: 2">
-                <div class="zone-header">
-                    <div>
-                        <div class="zone-eyebrow" data-i18n="upload.eyebrow">01 · UPLOAD</div>
-                        <h2 class="zone-title" data-i18n="upload.title">upload</h2>
-                    </div>
-                    <button class="btn btn-primary" id="selectBtn">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                            <polyline points="17 8 12 3 7 8"/>
-                            <line x1="12" y1="3" x2="12" y2="15"/>
-                        </svg>
-                        <span data-i18n="upload.choose">Choose</span>
+            <section class="transfer">
+                <div class="heading between">
+                    <h1 data-i18n="upload.title"></h1>
+                    <span class="inline muted" id="network" hidden>
+                        <svg viewBox="0 0 24 24"><path d="M2 8q10-9 20 0M5 12q7-7 14 0M8.5 16q3.5-3.5 7 0M12 20h.1"/></svg>
+                        <span id="networkLabel"></span>
+                    </span>
+                </div>
+                <input type="file" id="fileInput" multiple hidden>
+                <div id="dropArea">
+                    <svg class="waves" viewBox="0 0 562 410" preserveAspectRatio="none" aria-hidden="true">
+                        <linearGradient id="waveColor">
+                            <stop stop-color="#51c8f7"/><stop offset=".46" stop-color="#48fdd2" stop-opacity=".16"/>
+                            <stop offset=".6" stop-color="#64ffdf" stop-opacity=".18"/><stop offset="1" stop-color="#38edb1"/>
+                        </linearGradient>
+                        <g id="waveLines" stroke="url(#waveColor)"/>
+                    </svg>
+                    <svg class="plane" viewBox="0 0 100 100" aria-hidden="true">
+                        <linearGradient id="mint" x2=".4" y2="1"><stop stop-color="#b6fff6"/><stop offset="1" stop-color="#47e5b4"/></linearGradient>
+                        <path d="M5 42L92 7 62 93 44 56Z" fill="url(#mint)"/>
+                        <path d="M44 56L92 7 35 52 31 80Z" fill="#1ca189"/><path d="M31 80L44 56 50 68Z" fill="#98f6e2"/>
+                    </svg>
+                    <h2 data-i18n="upload.drop"></h2>
+                    <p data-i18n="upload.hint"></p>
+                    <button class="btn primary" id="selectBtn">
+                        <svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg><span data-i18n="upload.choose"></span>
                     </button>
                 </div>
-
-                <div class="drop-area" id="dropArea">
-                    <input type="file" id="fileInput" multiple hidden>
-                    <div class="drop-content">
-                        <div class="drop-icon">
-                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                                <polyline points="17 8 12 3 7 8"/>
-                                <line x1="12" y1="3" x2="12" y2="15"/>
-                            </svg>
+                <div class="panel" id="serverPanel" hidden>
+                    <div class="address-info">
+                        <h3 id="shareTitle"></h3>
+                        <p class="muted" id="shareHint"></p>
+                        <div class="address">
+                            <details id="serverSelect">
+                                <summary><span id="serverSelectValue"></span><svg viewBox="0 0 24 24"><use href="#down"/></svg></summary>
+                                <ul class="menu" id="serverSelectMenu"></ul>
+                            </details>
+                            <button id="copyBtn" data-i18n-title="server.copy">
+                                <svg viewBox="0 0 24 24"><path d="M9 9h12v12H9zM15 5V3H3v12h2"/></svg>
+                            </button>
                         </div>
-                        <div class="drop-text" data-i18n="upload.drop">drop files here</div>
                     </div>
-                </div>
-
-                <div class="progress" id="progress" hidden>
-                    <div class="progress-track">
-                        <div class="progress-bar" id="progressBar"></div>
-                    </div>
-                    <div class="progress-label" id="progressLabel" data-i18n="upload.uploading">UPLOADING...</div>
+                    <button id="qrBtn" data-i18n-title="server.qr"><img id="qrPreview" alt=""></button>
                 </div>
             </section>
-
-            <section class="glass-card files-zone reveal" style="--i: 3">
-                <div class="zone-header">
-                    <div>
-                        <div class="zone-eyebrow" data-i18n="library.eyebrow">02 · LIBRARY</div>
-                        <h2 class="zone-title" data-i18n="library.title">library</h2>
+            <section class="library">
+                <div class="heading between">
+                    <div class="inline"><h2 data-i18n="library.title"></h2><span class="muted" id="fileCount" aria-live="polite"></span></div>
+                    <div class="inline">
+                        <button id="refreshBtn" data-i18n-title="library.refresh">
+                            <svg viewBox="0 0 24 24"><path d="M20 10a8.4 8.4 0 1 0-1 7M20 4v6h-6"/></svg>
+                        </button>
+                        <button id="viewBtn" data-i18n-title="library.grid" aria-pressed="false">
+                            <svg class="grid-icon" viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>
+                            <svg class="list-icon" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.2M3 12h.2M3 19h.2"/></svg>
+                        </button>
                     </div>
-                    <button class="btn btn-ghost" id="refreshBtn">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
-                        </svg>
-                        <span data-i18n="library.refresh">Refresh</span>
-                    </button>
                 </div>
-
-                <div class="state-view" id="loadingState" hidden>
-                    <div class="spinner"></div>
-                    <p data-i18n="library.loading_state">loading...</p>
+                <div class="search inline">
+                    <svg viewBox="0 0 24 24"><path d="M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M16 16l5 5"/></svg>
+                    <input id="search" type="search" data-i18n-placeholder="library.search" data-i18n-title="library.search" autocomplete="off">
+                    <label class="sort inline">
+                        <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h11M4 18h6"/></svg>
+                        <select id="sort" data-i18n-title="library.sort">
+                            <option value="recent" data-i18n="library.recent"></option>
+                            <option value="oldest" data-i18n="library.oldest"></option>
+                            <option value="name" data-i18n="library.name"></option>
+                            <option value="size" data-i18n="library.size"></option>
+                        </select>
+                        <svg viewBox="0 0 24 24"><use href="#down"/></svg>
+                    </label>
                 </div>
-
-                <div class="state-view" id="emptyState" hidden>
-                    <div class="empty-icon">⌀</div>
-                    <h3 class="empty-title" data-i18n="library.empty_title">no files yet</h3>
-                    <p class="empty-text" data-i18n="library.empty_text">upload your first file to get started</p>
+                <div class="state" id="loadingState" data-i18n="library.loading" hidden></div>
+                <div class="state" id="emptyState" hidden>
+                    <svg viewBox="0 0 24 24"><path d="M2 7V5q0-2 2-2h5l3 3h8q2 0 2 2v10q0 2-2 2H4q-2 0-2-2z M2 10h20"/></svg>
+                    <h3 data-i18n="library.empty_title"></h3><p data-i18n="library.empty_text"></p>
                 </div>
-
-                <div class="files-grid" id="filesGrid"></div>
+                <div id="filesGrid"></div>
+                <div id="progress" hidden>
+                    <div class="between">
+                        <svg viewBox="0 0 24 24"><path d="M12 16V3M6 9l6-6 6 6M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg>
+                        <b data-i18n="upload.uploading"></b><span id="progressLabel"></span>
+                        <span id="percent"></span><button id="cancelUpload" data-i18n-title="upload.cancel"><svg viewBox="0 0 24 24"><use href="#close"/></svg></button>
+                    </div>
+                    <progress id="progressBar" max="100" data-i18n-title="upload.uploading"></progress>
+                    <div class="between muted"><span id="transferred"></span><span id="speed"></span></div>
+                </div>
             </section>
         </main>
-
-        <footer class="footer reveal" style="--i: 4">
-            <p class="footer-text" data-i18n="footer.text">files · built with rust + salvo</p>
+        <footer class="between">
+            <div class="inline"><span id="transport"></span><span id="authStatus"></span></div>
+            <span id="version">LocalFiles</span>
         </footer>
     </div>
-
-    <div class="modal-backdrop" id="qrModal" hidden>
-        <div class="modal glass-card">
-            <button class="modal-close" data-action="close">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="18" y1="6" x2="6" y2="18"/>
-                    <line x1="6" y1="6" x2="18" y2="18"/>
-                </svg>
-            </button>
-            <div class="modal-content">
-                <h3 class="modal-title" data-i18n="modal.qr_title">scan to access</h3>
-                <div class="qr-wrapper">
-                    <img class="qr-image" id="qrImage" alt="QR Code">
-                </div>
-                <div class="qr-url" id="qrUrl"></div>
-            </div>
-        </div>
-    </div>
-
-    <div class="modal-backdrop" id="deleteModal" hidden>
-        <div class="modal glass-card">
-            <button class="modal-close" data-action="close">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="18" y1="6" x2="6" y2="18"/>
-                    <line x1="6" y1="6" x2="18" y2="18"/>
-                </svg>
-            </button>
-            <div class="modal-content">
-                <h3 class="modal-title" data-i18n="modal.delete_title">delete file</h3>
-                <p class="delete-msg"><span data-i18n="modal.delete_msg">are you sure you want to delete</span> <strong id="deleteFileName"></strong>?</p>
-                <p class="delete-hint" data-i18n="modal.delete_hint">this action cannot be undone.</p>
-                <div class="modal-actions">
-                    <button class="btn btn-ghost" data-action="close" data-i18n="modal.cancel">cancel</button>
-                    <button class="btn btn-danger" id="confirmDelete" data-i18n="modal.delete">delete</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="modal-backdrop" id="renameModal" hidden>
-        <div class="modal glass-card">
-            <button class="modal-close" data-action="close">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="18" y1="6" x2="6" y2="18"/>
-                    <line x1="6" y1="6" x2="18" y2="18"/>
-                </svg>
-            </button>
-            <div class="modal-content">
-                <h3 class="modal-title" data-i18n="modal.rename_title">rename file</h3>
-                <input type="text" class="input" id="newFileName" data-i18n-placeholder="modal.rename_placeholder" placeholder="enter new name">
-                <p class="input-hint" data-i18n="modal.rename_hint">cannot contain / \ or ..</p>
-                <p class="input-error" id="renameError" hidden></p>
-                <div class="modal-actions">
-                    <button class="btn btn-ghost" data-action="close" data-i18n="modal.cancel">cancel</button>
-                    <button class="btn btn-primary" id="confirmRename" data-i18n="modal.confirm">confirm</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="toast-stack" id="toastStack"></div>
-
+    <dialog id="qrModal" aria-labelledby="qrTitle">
+        <div class="between"><h3 id="qrTitle" data-i18n="modal.qr_title"></h3><button data-action="close" data-i18n-title="modal.close"><svg viewBox="0 0 24 24"><use href="#close"/></svg></button></div>
+        <img id="qrImage" alt="QR"><p id="qrUrl"></p>
+    </dialog>
+    <dialog id="deleteModal" aria-labelledby="deleteTitle">
+        <h3 id="deleteTitle" data-i18n="modal.delete_title"></h3>
+        <p><span data-i18n="modal.delete_msg"></span> <strong id="deleteFileName"></strong>?</p>
+        <p class="muted" data-i18n="modal.delete_hint"></p>
+        <p class="error" role="alert" hidden></p>
+        <div class="modal-actions"><button class="btn" data-action="close" data-i18n="modal.cancel"></button><button class="btn danger" id="confirmDelete" data-i18n="modal.delete"></button></div>
+    </dialog>
+    <dialog id="renameModal" aria-labelledby="renameTitle">
+        <h3 id="renameTitle" data-i18n="modal.rename_title"></h3>
+        <input class="input" id="newFileName" aria-labelledby="renameTitle" data-i18n-placeholder="modal.rename_placeholder" autofocus>
+        <p class="muted" data-i18n="modal.rename_hint"></p>
+        <p class="error" id="renameError" role="alert" hidden></p>
+        <div class="modal-actions"><button class="btn" data-action="close" data-i18n="modal.cancel"></button><button class="btn primary" id="confirmRename" data-i18n="modal.confirm"></button></div>
+    </dialog>
+    <div id="toastStack" role="status"></div>
     <template id="fileTemplate">
-        <div class="file-card glass-card">
-            <div class="file-header">
-                <div class="file-icon">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/>
-                        <polyline points="13 2 13 9 20 9"/>
-                    </svg>
-                </div>
-                <div class="file-info">
-                    <div class="file-name" data-name></div>
-                    <div class="file-meta">
-                        <span data-size></span>
-                        <span class="meta-dot">·</span>
-                        <span data-date></span>
-                    </div>
-                </div>
+        <article class="file-card">
+            <div class="thumb"><svg viewBox="0 0 24 24"><use href="#doc"/></svg></div>
+            <div class="file-info">
+                <div data-name dir="auto"></div>
+                <div class="meta"><span data-size></span> · <time data-date></time></div>
             </div>
-            <div class="file-actions">
-                <button class="action-btn" data-action="download" data-i18n-title="card.download" title="Download">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                        <polyline points="7 10 12 15 17 10"/>
-                        <line x1="12" y1="15" x2="12" y2="3"/>
-                    </svg>
-                </button>
-                <button class="action-btn" data-action="rename" data-i18n-title="card.rename" title="Rename">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-                    </svg>
-                </button>
-                <button class="action-btn danger" data-action="delete" data-i18n-title="card.delete" title="Delete">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <polyline points="3 6 5 6 21 6"/>
-                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-                    </svg>
-                </button>
-            </div>
-        </div>
+            <button data-action="download" data-i18n-title="card.download"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg></button>
+            <details>
+                <summary data-i18n-title="card.more"><svg viewBox="0 0 24 24"><path stroke-width="3.5" d="M5 12h.1M12 12h.1M19 12h.1"/></svg></summary>
+                <div class="menu">
+                    <button data-action="rename" data-i18n="card.rename"></button>
+                    <button class="error" data-action="delete" data-i18n="card.delete"></button>
+                </div>
+            </details>
+        </article>
     </template>
-
-    <script src="/js/qrcode.js"></script>
-    <script src="/js/app.js"></script>
-    <script>
-        // Generate meter strip bars
-        (function() {
-            var container = document.getElementById('meterBars');
-            if (!container) return;
-            var count = 64;
-            for (var i = 0; i < count; i++) {
-                var span = document.createElement('span');
-                // Gaussian-ish envelope
-                var x = (i - count / 2) / (count / 4);
-                var h = Math.max(2, Math.round(20 * Math.exp(-x * x / 2) * (0.6 + 0.4 * Math.random())));
-                span.style.height = h + 'px';
-                span.style.opacity = (0.3 + 0.7 * Math.exp(-x * x / 2)).toFixed(2);
-                container.appendChild(span);
-            }
-        })();
-    </script>
 </body>
 </html>

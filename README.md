@@ -120,7 +120,7 @@ cargo run --locked
 
 错误时 `code` 非零，`data` 为 `null`。
 
-`GET /api/auth/status` 公开返回 `data.enabled`。开启认证后，除该接口、真正的跨域预检和有效临时下载链接外，访问 `/api`、`/storage` 及其子路径必须携带 `Authorization: Bearer <token>`。缺少或无效时返回 HTTP 401 和 `WWW-Authenticate: Bearer`。`GET /api/serverInfo` 返回 `local_ips`、`port` 和带协议的 `urls`。
+`GET /api/auth/status` 公开返回 `data.enabled`。开启认证后，除该接口、真正的跨域预检和有效临时下载链接外，访问 `/api`、`/storage` 及其子路径必须携带 `Authorization: Bearer <token>`。缺少或无效时返回 HTTP 401 和 `WWW-Authenticate: Bearer`。`GET /api/serverInfo` 返回 `version`、`local_ips`、`port` 和带协议的 `urls`。
 
 ### 获取文件列表
 
@@ -192,13 +192,15 @@ Content-Type: application/json
 
 - `/{*path}` 提供前端页面与静态资源
 - `/storage/{**path}` 支持目录列表和文件访问；开启认证时需要请求头，浏览器地址栏不会自动附加令牌。仅允许指定图片、音频和视频类型内联，其余上传内容强制作为附件下载，并设置 `nosniff` 和沙箱 CSP。
-- 地址二维码在本地生成，不包含令牌，不再将地址发给第三方二维码服务。页面的外部字体加载失败不影响功能。
+- 地址二维码在浏览器本地生成，不包含令牌。页面使用系统字体，不依赖外部字体或二维码服务。
 
 前端支持：
 
-- 拖拽上传与多文件选择
-- 上传进度反馈
-- 文件操作（下载、重命名、删除）
+- 桌面双栏传输工作台，窄屏自动切换为单栏；可直接复制地址、切换 IP 或点击二维码放大
+- 拖拽上传与多文件选择，显示批次进度、传输速度和预计剩余时间；取消未完成的请求不会删除已保存的文件
+- 按文件名搜索，按时间、名称或大小排序，支持列表和紧凑网格
+- 可见的 JPEG、PNG、WebP 文件（不超过 5 MiB）会按需读取原图，在本地生成小缩略图；其余文件显示类型图标
+- 点击下载按钮下载，在更多菜单中重命名或删除
 - 重命名弹窗校验
 - 浅色 / 深色主题切换与本地持久化
 - 跟随系统主题偏好
@@ -236,9 +238,9 @@ python tests/smoke.py target/release/LocalFiles --dual-stack --cert test-cert.pe
 
 - Linux: `x86_64-unknown-linux-musl`
 - Windows: `x86_64-pc-windows-msvc`
-- macOS: `aarch64-apple-darwin`
+- macOS（仅 Apple Silicon）: `aarch64-apple-darwin`
 
-工作流文件：`.github/workflows/rust.yml`
+常规构建和标签发布分别使用 `.github/workflows/rust.yml` 和 `.github/workflows/release.yml`，两者使用相同的目标平台。
 
 CI 在 `master` 分支的 push / pull request 时执行各平台 Rust 测试、锁定依赖的发布构建和独立程序冒烟检查，全部通过后上传对应产物。
 

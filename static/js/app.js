@@ -1,7 +1,7 @@
 const API_BASE = '/api';
 const THEME_STORAGE_KEY = 'theme';
-const THEME_LIGHT = 'lumen-day';
-const THEME_DARK = 'lumen';
+const THEME_LIGHT = 'light';
+const THEME_DARK = 'dark';
 const LANG_STORAGE_KEY = 'lang';
 const TOKEN_KEY = 'localfiles.token';
 
@@ -24,35 +24,50 @@ const I18N = {
         'auth.invalid': 'Invalid or expired token. Please enter a valid token.',
         'auth.failed': 'Unable to verify access. Check the server and try again.',
         'auth.storage': 'Browser storage unavailable. Sign in again after reloading.',
-        // hero
-        'hero.title': 'files',
-        'hero.subtitle': 'drop · manage · download',
+        'nav.online': 'Online',
+        'nav.offline': 'Disconnected',
         // server
         'server.copy': 'Copy',
-        'server.qr': 'QR Code',
+        'server.qr': 'Enlarge QR code',
+        'server.connect': 'Connect another device',
+        'server.hint': 'Scan on the same network to open the library',
+        'server.local': 'Local address',
+        'server.localHint': 'Only accessible on this device',
+        'server.globalHint': 'Global IPv6 address · Reachability not verified',
         'server.ipv4': 'IPv4 · LAN',
         'server.ula': 'IPv6 · Private (ULA)',
         'server.global': 'IPv6 · Global unicast',
         'server.loopback4': 'IPv4 · This device only',
         'server.loopback6': 'IPv6 · This device only',
         // upload
-        'upload.eyebrow': '01 · UPLOAD',
-        'upload.title': 'upload',
-        'upload.choose': 'Choose',
+        'upload.title': 'Transfer files',
+        'upload.choose': 'Choose files',
         'upload.choosing': 'Uploading...',
-        'upload.drop': 'drop files here',
-        'upload.uploading': 'UPLOADING...',
-        'upload.remaining': '{n} remaining...',
-        'upload.progress': '{name} · {percent}%',
+        'upload.drop': 'Drop files here',
+        'upload.hint': 'Select multiple files · Up to 10 GB each',
+        'upload.uploading': 'Uploading',
+        'upload.cancel': 'Cancel pending uploads',
+        'upload.cancelled': 'Upload cancelled',
+        'upload.remaining': '{n}s left',
+        'upload.saving': 'Saving…',
         // library
-        'library.eyebrow': '02 · LIBRARY',
-        'library.title': 'library',
+        'library.title': 'Library',
+        'library.search': 'Find files',
+        'library.grid': 'Compact grid',
+        'library.sort': 'Sort files',
+        'library.recent': 'Newest first',
+        'library.oldest': 'Oldest first',
+        'library.name': 'Name',
+        'library.size': 'Largest first',
+        'library.noMatch': 'No matching files',
+        'library.tryAgain': 'Try another filename',
         'library.refresh': 'Refresh',
         'library.loading': 'Loading...',
-        'library.empty_title': 'no files yet',
-        'library.empty_text': 'upload your first file to get started',
+        'library.empty_title': 'No files yet',
+        'library.empty_text': 'Upload your first file to get started',
         'library.files_count': '{n} files',
-        'library.loading_state': 'loading...',
+        'library.one': '1 file',
+        'modal.close': 'Close',
         // modal common
         'modal.cancel': 'cancel',
         'modal.confirm': 'Confirm',
@@ -91,17 +106,17 @@ const I18N = {
         'validation.same_name': 'Please enter a different name',
         // date
         'date.yesterday': 'Yesterday',
-        'date.days_ago': '{n}d ago',
         // footer
-        'footer.text': 'files · built with rust + salvo',
+        'footer.secure': 'HTTPS enabled',
+        'footer.insecure': 'HTTP · Not encrypted',
+        'footer.protected': 'Token required',
+        'footer.public': 'Authentication off',
         // file card
         'card.download': 'Download',
         'card.rename': 'Rename',
         'card.delete': 'Delete',
-        // meter
-        'meter.signal': 'SIGNAL · READY',
-        'meter.drift': 'DRIFT · 0.00 σ',
-        'meter.aria': 'Signal readout',
+        'card.more': 'More actions',
+        'date.today': 'Today',
     },
     zh: {
         'nav.theme': '切换主题',
@@ -116,31 +131,47 @@ const I18N = {
         'auth.invalid': '访问令牌无效或已失效，请重新输入。',
         'auth.failed': '暂时无法验证访问权限，请检查服务后重试。',
         'auth.storage': '浏览器存储不可用，刷新后需重新登录。',
-        'hero.title': 'files',
-        'hero.subtitle': '上传 · 管理 · 下载',
+        'nav.online': '服务在线',
+        'nav.offline': '连接中断',
         'server.copy': '复制',
-        'server.qr': '二维码',
+        'server.qr': '放大二维码',
+        'server.connect': '连接其他设备',
+        'server.hint': '同一网络下，扫码打开文件库',
+        'server.local': '本机访问地址',
+        'server.localHint': '此地址仅限当前设备访问',
+        'server.globalHint': '全球单播 IPv6 地址，未验证公网可达性',
         'server.ipv4': 'IPv4 · 局域网',
         'server.ula': 'IPv6 · 内网 (ULA)',
         'server.global': 'IPv6 · 全球单播',
         'server.loopback4': 'IPv4 · 仅本机',
         'server.loopback6': 'IPv6 · 仅本机',
-        'upload.eyebrow': '01 · 上传',
-        'upload.title': '上传',
+        'upload.title': '传输文件',
         'upload.choose': '选择文件',
         'upload.choosing': '上传中...',
-        'upload.drop': '拖拽文件到此处',
-        'upload.uploading': '上传中...',
-        'upload.remaining': '剩余 {n} 个...',
-        'upload.progress': '{name} · {percent}%',
-        'library.eyebrow': '02 · 文件库',
+        'upload.drop': '拖放文件到这里',
+        'upload.hint': '支持批量上传 · 单个文件最大 10 GB',
+        'upload.uploading': '正在上传',
+        'upload.cancel': '取消未完成的上传',
+        'upload.cancelled': '已取消上传',
+        'upload.remaining': '剩余 {n} 秒',
+        'upload.saving': '正在保存…',
         'library.title': '文件库',
+        'library.search': '查找文件',
+        'library.grid': '紧凑网格',
+        'library.sort': '文件排序',
+        'library.recent': '最新上传',
+        'library.oldest': '最早上传',
+        'library.name': '文件名称',
+        'library.size': '最大优先',
+        'library.noMatch': '没有匹配的文件',
+        'library.tryAgain': '试试其他文件名',
         'library.refresh': '刷新',
         'library.loading': '加载中...',
         'library.empty_title': '暂无文件',
         'library.empty_text': '上传你的第一个文件',
         'library.files_count': '{n} 个文件',
-        'library.loading_state': '加载中...',
+        'library.one': '1 个文件',
+        'modal.close': '关闭',
         'modal.cancel': '取消',
         'modal.confirm': '确认',
         'modal.saving': '保存中...',
@@ -172,14 +203,15 @@ const I18N = {
         'validation.invalid_chars': '不能包含 / \\ 或 ..',
         'validation.same_name': '请输入不同的文件名',
         'date.yesterday': '昨天',
-        'date.days_ago': '{n}天前',
-        'footer.text': 'files · 基于 Rust + Salvo 构建',
+        'footer.secure': 'HTTPS 已启用',
+        'footer.insecure': 'HTTP 明文传输',
+        'footer.protected': '令牌认证已开启',
+        'footer.public': '未开启认证',
         'card.download': '下载',
         'card.rename': '重命名',
         'card.delete': '删除',
-        'meter.signal': '信号 · 就绪',
-        'meter.drift': '漂移 · 0.00 σ',
-        'meter.aria': '信号读数',
+        'card.more': '更多操作',
+        'date.today': '今天',
     },
 };
 
@@ -187,36 +219,41 @@ function t(key, params = {}) {
     const lang = state.lang || 'en';
     let str = I18N[lang]?.[key] || I18N.en[key] || key;
     for (const [k, v] of Object.entries(params)) {
-        str = str.replace(`{${k}}`, v);
+        str = str.replace(`{${k}}`, () => v);
     }
     return str;
 }
 
-function applyLang() {
-    document.querySelectorAll('[data-i18n]').forEach(el => {
+function translate(el, key) {
+    el.dataset.i18n = key;
+    el.textContent = t(key);
+}
+
+function applyLang(root = document) {
+    root.querySelectorAll('[data-i18n]').forEach(el => {
         const key = el.dataset.i18n;
         el.textContent = t(key);
     });
-    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    root.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
         el.placeholder = t(el.dataset.i18nPlaceholder);
     });
-    document.querySelectorAll('[data-i18n-title]').forEach(el => {
+    root.querySelectorAll('[data-i18n-title]').forEach(el => {
         el.title = t(el.dataset.i18nTitle);
+        el.setAttribute('aria-label', el.title);
     });
-    document.querySelectorAll('[data-i18n-aria]').forEach(el => {
-        el.setAttribute('aria-label', t(el.dataset.i18nAria));
-    });
-    document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
-    if (elements.langToggle) {
-        elements.langToggle.textContent = state.lang === 'zh' ? 'En' : '中文';
-    }
+    if (root === document) document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
 }
 
 function toggleLang() {
     state.lang = state.lang === 'en' ? 'zh' : 'en';
     try { localStorage.setItem(LANG_STORAGE_KEY, state.lang); } catch (_) {}
     applyLang();
-    elements.fileCount.textContent = t('library.files_count', { n: state.fileCount });
+    for (const { card, file } of state.rows) {
+        card.querySelector('time').textContent = formatDate(file.created_at);
+    }
+    sortFiles();
+    filterFiles();
+    updateProgress();
     syncUiState();
 }
 
@@ -231,7 +268,7 @@ const state = {
     currentRenameId: null,
     currentRenameName: '',
     activeLoads: 0,
-    activeUploads: 0,
+    uploads: new Map(),
     isRenaming: false,
     loadRequestId: 0,
     theme: document.documentElement.dataset.theme || THEME_DARK,
@@ -240,7 +277,7 @@ const state = {
     pendingDeleteId: null,
     pendingDeleteName: '',
     isDeleting: false,
-    fileCount: 0,
+    rows: [],
 };
 
 const elements = {
@@ -257,7 +294,11 @@ const elements = {
     fileCount: document.getElementById('fileCount'),
     serverPanel: document.getElementById('serverPanel'),
     serverSelect: document.getElementById('serverSelect'),
-    serverSelectTrigger: document.getElementById('serverSelectTrigger'),
+    qrPreview: document.getElementById('qrPreview'),
+    search: document.getElementById('search'),
+    sort: document.getElementById('sort'),
+    viewBtn: document.getElementById('viewBtn'),
+    connection: document.getElementById('connection'),
     serverSelectValue: document.getElementById('serverSelectValue'),
     serverSelectMenu: document.getElementById('serverSelectMenu'),
     copyBtn: document.getElementById('copyBtn'),
@@ -274,6 +315,10 @@ const elements = {
     progress: document.getElementById('progress'),
     progressBar: document.getElementById('progressBar'),
     progressLabel: document.getElementById('progressLabel'),
+    percent: document.getElementById('percent'),
+    speed: document.getElementById('speed'),
+    transferred: document.getElementById('transferred'),
+    cancelUpload: document.getElementById('cancelUpload'),
     loadingState: document.getElementById('loadingState'),
     emptyState: document.getElementById('emptyState'),
     filesGrid: document.getElementById('filesGrid'),
@@ -296,6 +341,7 @@ function clearTokens() {
 
 function showAuth(message = '', retry = false) {
     elements.workspace.hidden = true;
+    elements.connection.hidden = true;
     elements.logoutBtn.hidden = true;
     elements.authPage.hidden = false;
     elements.authForm.hidden = retry;
@@ -311,6 +357,7 @@ function showAuth(message = '', retry = false) {
 function signOut(message = '') {
     clearTokens();
     state.token = '';
+    state.uploads.clear();
     state.session?.abort();
     state.session = null;
     state.loadRequestId++;
@@ -320,15 +367,25 @@ function signOut(message = '') {
     elements.deleteFileName.textContent = '';
     elements.fileInput.value = '';
     elements.toastStack.replaceChildren();
-    elements.qrModal.hidden = elements.serverPanel.hidden = true;
-    elements.serverSelect.classList.remove('open');
+    if (elements.qrModal.open) elements.qrModal.close();
+    elements.serverPanel.hidden = true;
+    document.getElementById('network').hidden = true;
+    elements.serverSelect.open = false;
     elements.serverSelectMenu.replaceChildren();
     elements.serverSelectValue.textContent = elements.qrUrl.textContent = state.selectedUrl = '';
     elements.qrImage.removeAttribute('src');
+    elements.qrPreview.removeAttribute('src');
+    elements.search.value = '';
     elements.authForm.reset();
-    renderFiles([], 0);
-    setProgress(false);
+    renderFiles([]);
+    updateProgress();
+    syncUiState();
     showAuth(message);
+}
+
+function showConnection(online) {
+    elements.connection.classList.toggle('offline', !online);
+    translate(elements.connection, online ? 'nav.online' : 'nav.offline');
 }
 
 // Bearer credentials are only sent to this origin; never follow redirects with them.
@@ -370,6 +427,10 @@ async function enterWorkspace(token = '', remember = false) {
         elements.authForm.reset();
         elements.authPage.hidden = true;
         elements.workspace.hidden = false;
+        elements.connection.hidden = false;
+        showConnection(true);
+        translate(document.getElementById('transport'), location.protocol === 'https:' ? 'footer.secure' : 'footer.insecure');
+        translate(document.getElementById('authStatus'), state.authEnabled ? 'footer.protected' : 'footer.public');
         elements.logoutBtn.hidden = !state.authEnabled;
         clearTokens();
         if (state.authEnabled) {
@@ -379,7 +440,7 @@ async function enterWorkspace(token = '', remember = false) {
                 showToast(t('auth.storage'));
             }
         }
-        renderFiles(result.data.files, result.data.total);
+        renderFiles(result.data.files);
         loadServerInfo();
     } catch {
         if (!signal.aborted) {
@@ -415,6 +476,15 @@ async function checkAccess() {
 
 function showToast(message, type = 'info') {
     if (elements.workspace.hidden) return;
+    const modal = document.querySelector('dialog[open]');
+    if (modal && type === 'error') {
+        const error = modal.querySelector('[role="alert"]');
+        if (error) {
+            error.textContent = message;
+            error.hidden = false;
+            return;
+        }
+    }
     const toast = document.createElement('div');
     toast.className = `toast ${type}`;
     toast.textContent = message;
@@ -437,19 +507,12 @@ function formatSize(bytes) {
 function formatDate(dateStr) {
     const date = new Date(dateStr);
     const now = new Date();
-    const diff = now - date;
-    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
     const locale = state.lang === 'zh' ? 'zh-CN' : 'en-US';
-
-    if (days === 0) {
-        return date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
-    } else if (days === 1) {
-        return t('date.yesterday');
-    } else if (days < 7) {
-        return t('date.days_ago', { n: days });
-    } else {
-        return date.toLocaleDateString(locale, { month: 'short', day: 'numeric' });
-    }
+    const time = date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hour12: false });
+    if (date.toDateString() === now.toDateString()) return `${t('date.today')} ${time}`;
+    now.setDate(now.getDate() - 1);
+    if (date.toDateString() === now.toDateString()) return `${t('date.yesterday')} ${time}`;
+    return date.toLocaleDateString(locale);
 }
 
 function getPreferredTheme() {
@@ -460,25 +523,12 @@ function getPreferredTheme() {
 
 function setLoading(isLoading) {
     elements.loadingState.hidden = !isLoading;
-    if (isLoading) {
-        elements.emptyState.hidden = true;
-        elements.filesGrid.style.display = 'none';
-    }
-}
-
-function setEmptyState(isEmpty) {
-    elements.emptyState.hidden = !isEmpty;
-    elements.filesGrid.style.display = isEmpty ? 'none' : 'grid';
-}
-
-function setProgress(active, percent = 0, text = t('upload.uploading')) {
-    elements.progress.hidden = !active;
-    elements.progressBar.style.width = `${percent}%`;
-    elements.progressLabel.textContent = text;
+    elements.emptyState.hidden = isLoading || Boolean(elements.filesGrid.querySelector('.file-card:not([hidden])'));
+    elements.filesGrid.hidden = isLoading;
 }
 
 function isUploadingFiles() {
-    return state.activeUploads > 0;
+    return state.uploads.size > 0;
 }
 
 function isLoadingFiles() {
@@ -547,77 +597,117 @@ function syncUiState() {
     elements.confirmRename.disabled = state.isRenaming || !state.currentRenameId || Boolean(renameValidationMessage);
 
     const selectText = elements.selectBtn.querySelector('span');
-    const refreshText = elements.refreshBtn.querySelector('span');
-
     if (selectText) selectText.textContent = uploadBusy ? t('upload.choosing') : t('upload.choose');
-    if (refreshText) refreshText.textContent = loadBusy ? t('library.loading') : t('library.refresh');
     elements.confirmRename.textContent = state.isRenaming ? t('modal.saving') : t('modal.confirm');
 
     elements.dropArea.classList.toggle('disabled', uploadBusy);
 }
 
-function escapeAttribute(value) {
-    return String(value)
-        .replaceAll('&', '&amp;')
-        .replaceAll('"', '&quot;')
-        .replaceAll("'", '&#39;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;');
+function fileKind(name) {
+    if (/\.(jpg|jpeg|png|gif|webp|avif|bmp|svg)$/i.test(name)) return 'photo';
+    if (/\.(zip|rar|7z|tar|gz|bz2|xz)$/i.test(name)) return 'archive';
+    if (/\.(mp3|wav|ogg|aac|flac|m4a)$/i.test(name)) return 'audio';
+    if (/\.(mp4|mov|webm|mkv|avi)$/i.test(name)) return 'video';
+    if (/\.pdf$/i.test(name)) return 'pdf';
+    return 'doc';
+}
+
+// Request small raster images only when visible. Never spend download tickets
+// on thumbnails or embed active user content in the application document.
+const previews = typeof IntersectionObserver === 'function' && typeof createImageBitmap === 'function'
+    ? new IntersectionObserver(entries => {
+        for (const { target, isIntersecting } of entries) {
+            if (!isIntersecting || !target.isConnected) continue;
+            previews.unobserve(target);
+            drawThumbnail(target);
+        }
+    }) : null;
+
+async function drawThumbnail(card) {
+    const size = Number(card.dataset.previewSize);
+    try {
+        const response = await apiFetch(`${API_BASE}/download/${encodeURIComponent(card.dataset.id)}`, {
+            headers: { Range: `bytes=0-${size - 1}` },
+        });
+        if (!response.ok || !card.isConnected || Number(response.headers.get('Content-Length')) !== size) {
+            await response.body?.cancel();
+            return;
+        }
+        const bitmap = await createImageBitmap(await response.blob());
+        try {
+            if (!card.isConnected) return;
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = 100;
+            const side = Math.min(bitmap.width, bitmap.height);
+            canvas.getContext('2d').drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, 100, 100);
+            card.querySelector('.thumb').replaceChildren(canvas);
+        } finally {
+            bitmap.close();
+        }
+    } catch { /* Keep the type icon when decoding fails. */ }
 }
 
 function renderFileItem(file) {
-    const fragment = elements.fileTemplate.content.cloneNode(true);
-    const card = fragment.querySelector('.file-card');
-    const nameNode = fragment.querySelector('[data-name]');
-    const sizeNode = fragment.querySelector('[data-size]');
-    const dateNode = fragment.querySelector('[data-date]');
+    const card = elements.fileTemplate.content.firstElementChild.cloneNode(true);
+    const nameNode = card.querySelector('[data-name]');
+    const sizeNode = card.querySelector('[data-size]');
+    const dateNode = card.querySelector('[data-date]');
 
     nameNode.textContent = file.original_name;
     nameNode.title = file.original_name;
     sizeNode.textContent = formatSize(file.size);
     dateNode.textContent = formatDate(file.created_at);
+    dateNode.dateTime = file.created_at;
 
     card.dataset.id = file.id;
-    card.dataset.fileName = escapeAttribute(file.original_name);
-
-    // 移动端触摸反馈
-    addTouchFeedback(card);
-
-    return fragment;
-}
-
-function addTouchFeedback(element) {
-    if (!('ontouchstart' in window)) return;
-
-    element.addEventListener('touchstart', () => {
-        element.style.transform = 'scale(0.98)';
-    }, { passive: true });
-
-    element.addEventListener('touchend', () => {
-        element.style.transform = '';
-    }, { passive: true });
-
-    element.addEventListener('touchcancel', () => {
-        element.style.transform = '';
-    }, { passive: true });
-}
-
-function renderFiles(files, total) {
-    elements.filesGrid.innerHTML = '';
-    state.fileCount = total;
-    elements.fileCount.textContent = t('library.files_count', { n: total });
-
-    if (!files.length) {
-        setEmptyState(true);
-        return;
+    const kind = fileKind(file.original_name);
+    const thumb = card.querySelector('.thumb');
+    thumb.classList.add(kind);
+    thumb.querySelector('use').setAttribute('href', `#${kind === 'pdf' ? 'doc' : kind}`);
+    if (previews && file.size > 0 && file.size <= 5 * 1024 ** 2 && /\.(png|jpe?g|webp)$/i.test(file.id)) {
+        card.dataset.previewSize = file.size;
+        previews.observe(card);
     }
 
-    setEmptyState(false);
+    applyLang(card);
+    return { file, card, timestamp: Date.parse(file.created_at) };
+}
+
+function renderFiles(files) {
+    previews?.disconnect();
+    state.rows = files.map(renderFileItem);
+    sortFiles();
+    filterFiles();
+}
+
+function sortFiles() {
+    const names = new Intl.Collator(state.lang === 'zh' ? 'zh' : 'en', { numeric: true });
+    const compare = {
+        recent: (a, b) => b.timestamp - a.timestamp,
+        oldest: (a, b) => a.timestamp - b.timestamp,
+        size: (a, b) => b.file.size - a.file.size,
+        name: (a, b) => names.compare(a.file.original_name, b.file.original_name),
+    };
     const fragment = document.createDocumentFragment();
-    files.forEach((file) => {
-        fragment.appendChild(renderFileItem(file));
-    });
-    elements.filesGrid.appendChild(fragment);
+    for (const { card } of state.rows.sort(compare[elements.sort.value])) fragment.appendChild(card);
+    elements.filesGrid.replaceChildren(fragment);
+}
+
+function filterFiles() {
+    const query = elements.search.value.trim().toLowerCase();
+    let n = 0;
+    let size = 0;
+    for (const { card, file } of state.rows) {
+        card.hidden = !file.original_name.toLowerCase().includes(query);
+        if (!card.hidden) {
+            n++;
+            size += file.size;
+        }
+    }
+    elements.fileCount.textContent = `${t(n === 1 ? 'library.one' : 'library.files_count', { n })} · ${formatSize(size)}`;
+    translate(elements.emptyState.querySelector('h3'), query ? 'library.noMatch' : 'library.empty_title');
+    translate(elements.emptyState.querySelector('p'), query ? 'library.tryAgain' : 'library.empty_text');
+    elements.emptyState.hidden = Boolean(n) || isLoadingFiles();
 }
 
 function generateQRCode(text) {
@@ -637,11 +727,17 @@ function serverAddressLabel(url) {
 
 function selectServerUrl(url) {
     state.selectedUrl = url;
+    const label = serverAddressLabel(url);
+    const local = label.startsWith('server.loopback');
+    translate(document.getElementById('networkLabel'), label);
+    document.getElementById('network').hidden = false;
+    translate(document.getElementById('shareTitle'), local ? 'server.local' : 'server.connect');
+    translate(document.getElementById('shareHint'), local ? 'server.localHint' : label === 'server.global' ? 'server.globalHint' : 'server.hint');
     elements.serverSelectValue.textContent = url;
     elements.serverSelectMenu.querySelectorAll('.server-select__option').forEach(option => {
         option.classList.toggle('selected', option.dataset.value === url);
     });
-    elements.serverSelect.classList.remove('open');
+    elements.serverSelect.open = false;
     updateQRCode(url);
 }
 
@@ -651,11 +747,11 @@ async function loadServerInfo() {
         const response = await apiFetch(`${API_BASE}/serverInfo`);
         const result = await response.json();
 
-        if (session !== state.session || result.code !== 0 || !result.data?.urls?.length) {
-            return;
-        }
+        if (session !== state.session || result.code !== 0) return;
+        if (result.data?.version) document.getElementById('version').textContent = `LocalFiles / v${result.data.version}`;
+        if (!result.data?.urls?.length) return;
 
-        elements.serverSelectMenu.innerHTML = '';
+        elements.serverSelectMenu.replaceChildren();
         result.data.urls.forEach(url => {
             const li = document.createElement('li');
             const option = document.createElement('button');
@@ -674,13 +770,14 @@ async function loadServerInfo() {
         selectServerUrl(result.data.urls[0]);
         elements.serverPanel.hidden = false;
     } catch {
-        elements.serverPanel.hidden = true;
+        if (session === state.session) elements.serverPanel.hidden = true;
     }
 }
 
 function updateQRCode(url) {
     if (url) {
         elements.qrImage.src = generateQRCode(url);
+        elements.qrPreview.src = elements.qrImage.src;
         elements.qrUrl.textContent = url;
     }
 }
@@ -708,7 +805,7 @@ async function copyToClipboard() {
         textArea.select();
 
         try {
-            document.execCommand('copy');
+            if (!document.execCommand('copy')) throw new Error('Copy failed');
             showToast(t('toast.copied'), 'success');
             elements.copyBtn.classList.add('copied');
             setTimeout(() => {
@@ -740,13 +837,14 @@ async function loadFiles() {
             throw new Error(result.message || 'Request failed');
         }
 
-        renderFiles(result.data?.files || [], result.data?.total || 0);
+        renderFiles(result.data?.files || []);
+        showConnection(true);
     } catch (error) {
         if (requestId !== state.loadRequestId) {
             return;
         }
 
-        setEmptyState(true);
+        showConnection(false);
         showToast(t('toast.load_failed', { msg: error.message }), 'error');
     } finally {
         state.activeLoads = Math.max(0, state.activeLoads - 1);
@@ -755,44 +853,63 @@ async function loadFiles() {
     }
 }
 
-function beginUpload(fileName) {
-    state.activeUploads += 1;
-    setProgress(true, 0, t('upload.choosing') + ' ' + fileName);
-    syncUiState();
+// All XHRs in a batch contribute to one progress bar. Keep completed bytes
+// in the total until the last response arrives, so progress never jumps back.
+function updateProgress() {
+    const entries = [...state.uploads.values()];
+    elements.progress.hidden = !entries.length;
+    if (!entries.length) {
+        elements.progressLabel.textContent = '';
+        return;
+    }
+    const total = entries.reduce((sum, item) => sum + item.file.size, 0);
+    const loaded = entries.reduce((sum, item) => sum + item.loaded, 0);
+    const percent = total ? Math.floor(loaded / total * 100) : 0;
+    const rate = loaded * 1000 / Math.max(1, performance.now() - entries[0].started);
+    elements.progressLabel.textContent = entries.length === 1 ? entries[0].file.name : t('library.files_count', { n: entries.length });
+    elements.progressBar.value = percent;
+    elements.percent.textContent = `${percent}%`;
+    elements.transferred.textContent = `${formatSize(loaded)} / ${formatSize(total)}`;
+    elements.speed.textContent = loaded === total ? t('upload.saving') : rate > 0
+        ? `${formatSize(Math.max(1, rate))}/s · ${t('upload.remaining', { n: Math.ceil((total - loaded) / rate) })}` : '';
 }
 
-function finishUpload() {
-    state.activeUploads = Math.max(0, state.activeUploads - 1);
-
-    if (isUploadingFiles()) {
-        setProgress(true, 100, t('upload.remaining', { n: state.activeUploads }));
-    } else {
-        setProgress(false, 0, t('upload.uploading'));
+function finishUpload(xhr) {
+    const item = state.uploads.get(xhr);
+    if (!item) return;
+    item.done = true;
+    if ([...state.uploads.values()].every(entry => entry.done)) {
+        state.uploads.clear();
+        loadFiles();
     }
-
+    updateProgress();
     syncUiState();
 }
 
 function uploadFile(file) {
     if (elements.workspace.hidden || !state.session) return;
     const { signal } = state.session;
-    beginUpload(file.name);
-
     const formData = new FormData();
     formData.append('file', file);
+    const xhr = new XMLHttpRequest();
+    const item = { file, loaded: 0, started: performance.now(), done: false };
+    state.uploads.set(xhr, item);
+    updateProgress();
+    syncUiState();
+    const abort = () => xhr.abort();
+    const finish = () => {
+        signal.removeEventListener('abort', abort);
+        finishUpload(xhr);
+    };
 
     try {
-        const xhr = new XMLHttpRequest();
-
         xhr.upload.addEventListener('progress', (event) => {
-            if (!event.lengthComputable) {
-                return;
-            }
-            const percent = (event.loaded / event.total) * 100;
-            setProgress(true, percent, t('upload.progress', { name: file.name, percent: Math.round(percent) }));
+            if (!event.lengthComputable || !event.total || signal.aborted) return;
+            item.loaded = Math.round(file.size * (event.loaded / event.total));
+            updateProgress();
         });
 
-        xhr.addEventListener('load', async () => {
+        xhr.addEventListener('load', () => {
             try {
                 if (signal.aborted) return;
                 if (xhr.status === 401) {
@@ -800,33 +917,29 @@ function uploadFile(file) {
                     return;
                 }
                 const response = JSON.parse(xhr.responseText || '{}');
-                if (response.code === 0) {
+                if (xhr.status >= 200 && xhr.status < 300 && response.code === 0) {
+                    item.loaded = file.size;
                     showToast(t('toast.upload_success', { name: file.name }), 'success');
-                    await loadFiles();
                 } else {
                     showToast(response.message || t('toast.upload_failed'), 'error');
                 }
             } catch {
                 showToast(t('toast.upload_failed'), 'error');
-            } finally {
-                finishUpload();
             }
         });
 
         xhr.addEventListener('error', () => {
-            finishUpload();
+            showConnection(false);
             showToast(t('toast.network_error'), 'error');
         });
 
-        const abort = () => xhr.abort();
-        xhr.addEventListener('abort', finishUpload);
-        xhr.addEventListener('loadend', () => signal.removeEventListener('abort', abort));
+        xhr.addEventListener('loadend', finish);
         signal.addEventListener('abort', abort, { once: true });
         xhr.open('POST', `${location.origin}${API_BASE}/upload`);
         if (state.token) xhr.setRequestHeader('Authorization', `Bearer ${state.token}`);
         xhr.send(formData);
     } catch (error) {
-        finishUpload();
+        finish();
         showToast(t('toast.upload_failed'), 'error');
     }
 }
@@ -864,14 +977,15 @@ function openDeleteModal(id, fileName) {
     state.pendingDeleteName = fileName;
     state.isDeleting = false;
     elements.deleteFileName.textContent = fileName;
+    elements.deleteModal.querySelector('[role="alert"]').hidden = true;
     elements.confirmDelete.disabled = false;
     elements.confirmDelete.textContent = t('modal.delete');
-    elements.deleteModal.hidden = false;
+    elements.deleteModal.showModal();
 }
 
 function closeDeleteModal() {
     if (state.isDeleting) return;
-    elements.deleteModal.hidden = true;
+    if (elements.deleteModal.open) elements.deleteModal.close();
     state.pendingDeleteId = null;
     state.pendingDeleteName = '';
 }
@@ -891,7 +1005,7 @@ async function confirmDeleteFile() {
 
         if (data.code === 0) {
             showToast(t('toast.delete_success', { name: state.pendingDeleteName }), 'success');
-            elements.deleteModal.hidden = true;
+            elements.deleteModal.close();
             await loadFiles();
         } else {
             showToast(data.message || t('toast.delete_failed'), 'error');
@@ -908,7 +1022,7 @@ async function confirmDeleteFile() {
 function openRenameModal(id, currentName) {
     state.currentRenameId = id;
     state.currentRenameName = currentName;
-    elements.renameModal.hidden = false;
+    elements.renameModal.showModal();
     elements.newFileName.value = currentName;
     setRenameValidation('');
     elements.newFileName.focus();
@@ -921,7 +1035,7 @@ function closeRenameModal() {
         return;
     }
 
-    elements.renameModal.hidden = true;
+    if (elements.renameModal.open) elements.renameModal.close();
     state.currentRenameId = null;
     state.currentRenameName = '';
     elements.newFileName.value = '';
@@ -996,6 +1110,7 @@ function handleFileActionClick(target) {
     const id = card.dataset.id;
     const name = card.querySelector('[data-name]')?.textContent || '';
     const action = actionButton.dataset.action;
+    card.querySelector('details').open = false;
 
     if (action === 'download') {
         downloadFile(id, name);
@@ -1013,6 +1128,20 @@ function bindEvents() {
     });
     elements.authRetry.addEventListener('click', checkAccess);
     elements.logoutBtn.addEventListener('click', () => signOut());
+    elements.cancelUpload.addEventListener('click', () => {
+        for (const [xhr, item] of state.uploads) {
+            if (!item.done) xhr.abort();
+        }
+        showToast(t('upload.cancelled'));
+    });
+    elements.search.addEventListener('input', filterFiles);
+    elements.sort.addEventListener('change', sortFiles);
+    elements.viewBtn.addEventListener('click', () => {
+        const compact = elements.filesGrid.classList.toggle('compact');
+        elements.viewBtn.setAttribute('aria-pressed', String(compact));
+    });
+    window.addEventListener('offline', () => showConnection(false));
+    window.addEventListener('online', loadFiles);
 
     elements.selectBtn.addEventListener('click', () => {
         if (isUploadingFiles()) {
@@ -1043,20 +1172,16 @@ function bindEvents() {
     elements.themeToggle?.addEventListener('click', toggleTheme);
     elements.langToggle?.addEventListener('click', toggleLang);
 
-    elements.serverSelectTrigger?.addEventListener('click', () => {
-        elements.serverSelect.classList.toggle('open');
-    });
-
     document.addEventListener('click', (event) => {
-        if (!elements.serverSelect?.contains(event.target)) {
-            elements.serverSelect?.classList.remove('open');
+        for (const menu of document.querySelectorAll('details[open]')) {
+            if (!menu.contains(event.target)) menu.open = false;
         }
     });
 
     elements.copyBtn?.addEventListener('click', copyToClipboard);
 
     elements.qrBtn?.addEventListener('click', () => {
-        elements.qrModal.hidden = false;
+        elements.qrModal.showModal();
     });
 
     elements.dropArea.addEventListener('dragover', (event) => {
@@ -1098,16 +1223,17 @@ function bindEvents() {
     elements.confirmDelete.addEventListener('click', confirmDeleteFile);
 
     [elements.renameModal, elements.qrModal, elements.deleteModal].forEach(modal => {
-        modal?.addEventListener('click', (event) => {
-            const action = event.target.closest('[data-action]')?.dataset.action;
-            if (action === 'close' || event.target === modal) {
-                modal.hidden = true;
-                if (modal === elements.renameModal) {
-                    closeRenameModal();
-                } else if (modal === elements.deleteModal) {
-                    closeDeleteModal();
-                }
-            }
+        const close = () => {
+            if (modal === elements.renameModal) closeRenameModal();
+            else if (modal === elements.deleteModal) closeDeleteModal();
+            else modal.close();
+        };
+        modal.addEventListener('click', event => {
+            if (event.target.closest('[data-action="close"]') || (event.target === modal && !modal.matches(':hover'))) close();
+        });
+        modal.addEventListener('cancel', event => {
+            event.preventDefault();
+            close();
         });
     });
 
@@ -1116,27 +1242,29 @@ function bindEvents() {
     });
 
     elements.newFileName.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') {
+        if (event.key === 'Enter' && !event.isComposing && !state.isRenaming) {
             confirmRename();
-        } else if (event.key === 'Escape') {
-            closeRenameModal();
         }
     });
 
     document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') {
-            if (!elements.deleteModal.hidden) {
-                closeDeleteModal();
-            } else if (!elements.renameModal.hidden) {
-                closeRenameModal();
-            } else if (!elements.qrModal.hidden) {
-                elements.qrModal.hidden = true;
+            for (const menu of document.querySelectorAll('details[open]')) {
+                menu.open = false;
+                menu.querySelector('summary').focus();
             }
         }
     });
 }
 
 function init() {
+    const lines = document.getElementById('waveLines');
+    for (let k = 0; k < 43; k++) {
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('opacity', 0.9 - k * 0.012);
+        path.setAttribute('d', `M-20 ${107 + k * 4} C${110 + k * 2} ${108 + k * 9} ${85 + k * 2} ${522 - k * 3} 336 ${350 - k * 1.8} S${455 + k * 4} ${110 + k * 4} 600 ${160 + k * 4}`);
+        lines.appendChild(path);
+    }
     initTheme();
     applyLang();
     syncUiState();

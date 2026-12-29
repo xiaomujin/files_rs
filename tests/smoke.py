@@ -135,6 +135,9 @@ def check_files(client, token):
     for asset in ("/", "/js/app.js", "/js/qrcode.js", "/css/app.css"):
         h, content = client.request("GET", asset)
         assert "Access-Control-Allow-Origin" not in h and content and b"api.qrserver.com" not in content
+        if asset == "/":
+            assert b"fonts.googleapis.com" not in content and b'id="qrPreview"' in content
+    assert client.api("GET", "serverInfo", token=token)["version"]
     for path in ("/api/serverInfo", "/api/files", "/storage/"):
         h, data = client.request("GET", path, expect=(401,))
         assert h.get("WWW-Authenticate", "").lower().startswith("bearer")
