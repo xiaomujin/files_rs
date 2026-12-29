@@ -1,7 +1,7 @@
 use crate::config::Config;
 use crate::handlers::{
-    delete_file, get_server_info, handle_download, handle_upload, list_files, rename_file,
-    serve_static_file,
+    delete_file, get_server_info, handle_download, handle_upload, issue_ticket, list_files,
+    rename_file, serve_static_file,
 };
 use salvo::cors::{Any, Cors};
 use salvo::http::request::SecureMaxSize;
@@ -53,10 +53,12 @@ fn build_router(config: &Config) -> Router {
                 .hoop(SecureMaxSize(1024 * 1024 * 1024 * 10))
                 .post(handle_upload),
         )
+        .push(Router::with_path("/download-ticket/{id}").post(issue_ticket))
         .push(
             Router::with_path("/download/{id}")
                 .hoop(isolate_files)
-                .get(handle_download),
+                .get(handle_download)
+                .head(handle_download),
         )
         .push(Router::with_path("/files/{id}").delete(delete_file))
         .push(Router::with_path("/files/{id}").put(rename_file));

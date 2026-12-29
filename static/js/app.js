@@ -75,7 +75,7 @@ const I18N = {
         'toast.upload_success': 'Uploaded {name}',
         'toast.upload_failed': 'Upload failed',
         'toast.network_error': 'Network error',
-        'toast.download_success': 'Downloaded {name}',
+        'toast.download_success': 'Download requested: {name}',
         'toast.download_failed': 'Download failed',
         'toast.delete_success': 'Deleted {name}',
         'toast.delete_failed': 'Delete failed',
@@ -158,7 +158,7 @@ const I18N = {
         'toast.upload_success': '已上传 {name}',
         'toast.upload_failed': '上传失败',
         'toast.network_error': '网络错误',
-        'toast.download_success': '已下载 {name}',
+        'toast.download_success': '已请求下载 {name}',
         'toast.download_failed': '下载失败',
         'toast.delete_success': '已删除 {name}',
         'toast.delete_failed': '删除失败',
@@ -832,29 +832,30 @@ function uploadFile(file) {
 }
 
 async function downloadFile(id, fileName) {
+    const session = state.session;
+    if (!session) return;
     try {
-        const response = await apiFetch(`${API_BASE}/download/${encodeURIComponent(id)}`);
-        const contentType = response.headers.get('Content-Type') || '';
-
-        if (contentType.includes('application/json')) {
-            const error = await response.json();
-            showToast(error.message || t('toast.download_failed'), 'error');
-            return;
+        const encoded = encodeURIComponent(id);
+        let url = `${API_BASE}/download/${encoded}`;
+        if (state.authEnabled) {
+            const response = await apiFetch(`${API_BASE}/download-ticket/${encoded}`, { method: 'POST' });
+            const result = await response.json();
+            if (session !== state.session) return;
+            if (!response.ok || result.code !== 0) throw new Error();
+            const target = new URL(result.data.url, location.origin);
+            if (target.origin !== location.origin || !target.pathname.startsWith('/api/download/')) throw new Error();
+            url = target.href;
         }
-
-        const blob = await response.blob();
-        const url = window.URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
         link.download = fileName;
+        link.referrerPolicy = 'no-referrer';
         document.body.appendChild(link);
         link.click();
-        document.body.removeChild(link);
-        window.URL.revokeObjectURL(url);
-
+        link.remove();
         showToast(t('toast.download_success', { name: fileName }), 'success');
-    } catch (error) {
-        showToast(t('toast.download_failed') + ': ' + error.message, 'error');
+    } catch {
+        showToast(t('toast.download_failed'), 'error');
     }
 }
 

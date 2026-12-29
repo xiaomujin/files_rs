@@ -2,6 +2,7 @@ use crate::config::get_config;
 use crate::models::{FileInfo, FileListData, RenameData, RenameRequest, ServerInfo};
 use crate::response::{ApiError, ApiResponse};
 use crate::services::generate_unique_filename;
+use crate::tickets;
 use crate::utils::validate_filename;
 use salvo::fs::NamedFile;
 use salvo::http::ParseError;
@@ -61,28 +62,67 @@ pub async fn handle_upload(req: &mut Request) -> Result<ApiResponse<FileInfo>, A
 }
 
 #[handler]
-pub async fn handle_download(req: &mut Request, res: &mut Response) -> Result<(), ApiError> {
+pub async fn issue_ticket(
+    req: &mut Request,
+    res: &mut Response,
+) -> Result<ApiResponse<serde_json::Value>, ApiError> {
+    let config = get_config();
+    let name = req.param::<String>("id").ok_or(ApiError::MissingParam)?;
+    validate_filename(&name)?;
+    let path = config.storage_path.join(&name);
+    const SEGMENT: &percent_encoding::AsciiSet = &percent_encoding::NON_ALPHANUMERIC
+        .remove(b'.')
+        .remove(b'-')
+        .remove(b'_')
+        .remove(b'~');
+    let encoded = percent_encoding::utf8_percent_encode(&name, SEGMENT);
+    let mut url = format!("/api/download/{encoded}");
+    if config.auth.enabled {
+        let token = tickets::issue(&path).await.map_err(|e| {
+            if e.kind() == std::io::ErrorKind::WouldBlock {
+                res.status_code(StatusCode::TOO_MANY_REQUESTS);
+                ApiError::TicketLimit
+            } else {
+                ApiError::FileNotFound
+            }
+        })?;
+        url.push_str("?ticket=");
+        url.push_str(&token);
+    }
+    Ok(ApiResponse::ok(
+        serde_json::json!({"url":url,"expires_in":config.auth.enabled.then_some(tickets::EXPIRES_IN)}),
+    ))
+}
+
+#[handler]
+pub async fn handle_download(
+    req: &mut Request,
+    depot: &mut Depot,
+    res: &mut Response,
+) -> Result<(), ApiError> {
     let config = get_config();
 
     let file_name: String = req.param("id").ok_or(ApiError::MissingParam)?;
     validate_filename(&file_name)?;
 
     let file_path = config.storage_path.join(&file_name);
-    if !tokio::fs::symlink_metadata(&file_path)
-        .await
-        .is_ok_and(|m| m.is_file())
-    {
-        return Err(ApiError::FileNotFound);
-    }
+    let handle = match depot.remove_typed::<std::fs::File>() {
+        Ok(file) => file,
+        Err(_) => tickets::open_regular(&file_path)
+            .await
+            .map_err(|_| ApiError::FileNotFound)?,
+    };
 
     let file = NamedFile::builder(&file_path)
+        .file(handle)
         .attached_name(file_name)
         .content_type("application/octet-stream".parse().unwrap())
         .build()
         .await
         .map_err(|e| ApiError::SaveFailed(e.to_string()))?;
 
-    file.send(req.headers(), res).await;
+    file.send_with_method(req.method(), req.headers(), res)
+        .await;
     Ok(())
 }
 
@@ -132,6 +172,7 @@ pub async fn delete_file(req: &mut Request) -> Result<ApiResponse<()>, ApiError>
     tokio::fs::remove_file(&file_path)
         .await
         .map_err(|e| ApiError::DeleteFailed(e.to_string()))?;
+    tickets::revoke(&file_path);
 
     Ok(ApiResponse::ok_empty())
 }
@@ -167,6 +208,7 @@ pub async fn rename_file(req: &mut Request) -> Result<ApiResponse<RenameData>, A
     tokio::fs::rename(&old_path, &new_path)
         .await
         .map_err(|e| ApiError::RenameFailed(e.to_string()))?;
+    tickets::revoke(&old_path);
 
     Ok(ApiResponse::ok(RenameData {
         new_name: unique_new_name,

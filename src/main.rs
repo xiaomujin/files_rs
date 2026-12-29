@@ -6,6 +6,7 @@ mod network;
 mod response;
 mod routes;
 mod services;
+mod tickets;
 mod utils;
 
 use salvo::prelude::*;

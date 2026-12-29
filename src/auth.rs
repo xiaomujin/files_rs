@@ -1,6 +1,6 @@
 use crate::config::Auth;
 use crate::response::ApiResponse;
-use salvo::http::header;
+use salvo::http::{Method, header};
 use salvo::prelude::*;
 use subtle::ConstantTimeEq;
 
@@ -40,9 +40,34 @@ pub fn unauthorized(res: &mut Response) {
     }));
 }
 
+async fn ticket_file(req: &Request) -> Option<std::fs::File> {
+    if !matches!(*req.method(), Method::GET | Method::HEAD) {
+        return None;
+    }
+    let path = req.normalized_path()?;
+    let segment = path.strip_prefix("/api/download/")?;
+    if segment.is_empty() || segment.contains('/') {
+        return None;
+    }
+    let ticket = req.query::<String>("ticket")?;
+    let name = req.param::<String>("id")?;
+    crate::utils::validate_filename(&name).ok()?;
+    crate::tickets::open(
+        &ticket,
+        &crate::config::get_config().storage_path.join(name),
+    )
+    .await
+}
+
 #[handler]
 impl Auth {
-    async fn handle(&self, req: &mut Request, res: &mut Response, ctrl: &mut FlowCtrl) {
+    async fn handle(
+        &self,
+        req: &mut Request,
+        depot: &mut Depot,
+        res: &mut Response,
+        ctrl: &mut FlowCtrl,
+    ) {
         res.headers_mut().insert(
             header::CACHE_CONTROL,
             header::HeaderValue::from_static("no-store"),
@@ -57,6 +82,10 @@ impl Auth {
             return;
         }
         if self.enabled && !self.authorized(req) {
+            if let Some(file) = ticket_file(req).await {
+                depot.insert_typed(file);
+                return;
+            }
             unauthorized(res);
             ctrl.skip_rest();
         }

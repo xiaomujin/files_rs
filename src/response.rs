@@ -53,6 +53,7 @@ pub enum ApiError {
     DeleteFailed(String),
     RenameFailed(String),
     GenerateNameFailed(String),
+    TicketLimit,
 }
 
 impl ApiError {
@@ -69,6 +70,7 @@ impl ApiError {
             ApiError::DeleteFailed(_) => 302,
             ApiError::RenameFailed(_) => 303,
             ApiError::GenerateNameFailed(_) => 304,
+            ApiError::TicketLimit => 305,
         }
     }
 
@@ -85,6 +87,7 @@ impl ApiError {
             ApiError::DeleteFailed(detail) => format!("删除文件失败: {}", detail),
             ApiError::RenameFailed(detail) => format!("重命名文件失败: {}", detail),
             ApiError::GenerateNameFailed(detail) => format!("生成文件名失败: {}", detail),
+            ApiError::TicketLimit => "临时下载凭证已达上限，请稍后重试".into(),
         }
     }
 }
