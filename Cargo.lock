@@ -11,11 +11,13 @@ dependencies = [
  "libc",
  "local-ip-address",
  "mime_guess",
+ "rand 0.10.5",
  "rust-embed",
  "salvo",
  "serde",
  "serde_json",
  "socket2",
+ "subtle",
  "tokio",
  "tracing-subscriber",
 ]

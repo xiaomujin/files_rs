@@ -2,12 +2,21 @@ use serde::Deserialize;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
+#[derive(Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Auth {
+    pub enabled: bool,
+    #[serde(default)]
+    pub token: String,
+}
+
 #[derive(Clone, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
     pub bind: String,
     pub port: u16,
     pub storage_path: PathBuf,
+    pub auth: Auth,
     #[serde(skip)]
     pub listeners: Vec<std::net::IpAddr>,
 }
@@ -18,6 +27,7 @@ impl Default for Config {
             bind: "*".into(),
             port: 3000,
             storage_path: "./uploads".into(),
+            auth: Auth::default(),
             listeners: Vec::new(),
         }
     }
@@ -29,6 +39,8 @@ const TEMPLATE: &str = r#"{
     port: 3000,
     // 相对路径基于工作目录
     storage_path: "./uploads",
+    // 运行 LocalFiles --generate-token 获取随机令牌，开启后请使用 HTTPS
+    auth: { enabled: false, token: "" },
 }
 "#;
 
@@ -59,6 +71,14 @@ impl Config {
         })?;
         if config.storage_path.as_os_str().is_empty() {
             return Err(io::Error::other("storage_path 不能为空"));
+        }
+        if config.auth.enabled
+            && (config.auth.token.len() < 32
+                || !config.auth.token.bytes().all(|b| b.is_ascii_graphic()))
+        {
+            return Err(io::Error::other(
+                "auth.token 至少需要 32 个不含空格的可见 ASCII 字符",
+            ));
         }
         Ok(config)
     }

@@ -1,3 +1,4 @@
+mod auth;
 mod config;
 mod handlers;
 mod models;
@@ -19,6 +20,13 @@ async fn main() {
 }
 
 async fn run() -> std::io::Result<()> {
+    if let Some(arg) = std::env::args_os().nth(1) {
+        if arg == "--generate-token" {
+            println!("{}", auth::generate_token());
+            return Ok(());
+        }
+        return Err(std::io::Error::other("用法：LocalFiles [--generate-token]"));
+    }
     let mut config = config::Config::load()?;
     let network::Bound { first, second } = network::bind(&config.bind, config.port).await?;
     config.port = first.local_addr()?.port();

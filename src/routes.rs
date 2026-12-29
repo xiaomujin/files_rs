@@ -10,6 +10,11 @@ use salvo::prelude::*;
 use salvo::serve_static::StaticDir;
 use std::time::Duration;
 
+fn business_path(req: &Request, _: &Depot) -> bool {
+    req.normalized_path()
+        .is_some_and(|path| matches!(path.split('/').nth(1), Some("api" | "storage")))
+}
+
 pub fn build_service(config: &Config) -> Service {
     let cors = Cors::new()
         .allow_origin(Any)
@@ -21,7 +26,7 @@ pub fn build_service(config: &Config) -> Service {
             Method::DELETE,
             Method::OPTIONS,
         ])
-        .allow_headers(Any)
+        .allow_headers([header::HeaderName::from_static("*"), header::AUTHORIZATION])
         .expose_headers([
             header::CONTENT_DISPOSITION,
             header::CONTENT_LENGTH,
@@ -34,10 +39,9 @@ pub fn build_service(config: &Config) -> Service {
         .into_handler();
 
     // OPTIONS 预检可能不匹配任何路由，因此必须在服务层处理。
-    Service::new(build_router(config)).hoop_when(cors, |req, _| {
-        req.normalized_path()
-            .is_some_and(|path| matches!(path.split('/').nth(1), Some("api" | "storage")))
-    })
+    Service::new(build_router(config))
+        .hoop_when(cors, business_path)
+        .hoop_when(config.auth.clone(), business_path)
 }
 
 fn build_router(config: &Config) -> Router {
@@ -90,7 +94,10 @@ mod tests {
             assert_eq!(res.status_code, Some(StatusCode::NO_CONTENT), "{path}");
             let headers = res.headers();
             assert_eq!(headers[header::ACCESS_CONTROL_ALLOW_ORIGIN], "*");
-            assert_eq!(headers[header::ACCESS_CONTROL_ALLOW_HEADERS], "*");
+            let allowed = headers[header::ACCESS_CONTROL_ALLOW_HEADERS]
+                .to_str()
+                .unwrap();
+            assert!(allowed.contains('*') && allowed.contains("authorization"));
             assert_eq!(headers[header::ACCESS_CONTROL_MAX_AGE], "3600");
             assert!(!headers.contains_key(header::ACCESS_CONTROL_ALLOW_CREDENTIALS));
             let methods = headers[header::ACCESS_CONTROL_ALLOW_METHODS]
@@ -98,6 +105,50 @@ mod tests {
                 .unwrap();
             assert!(methods.split(',').any(|v| v.trim() == method));
         }
+    }
+
+    #[tokio::test]
+    async fn auth_protects_data_but_not_status_or_preflight() {
+        let token = crate::auth::generate_token();
+        assert_eq!(token.len(), 64);
+        let service = build_service(&Config {
+            auth: crate::config::Auth {
+                enabled: true,
+                token: token.clone(),
+            },
+            storage_path: "static".into(),
+            ..Config::default()
+        });
+        for path in [
+            "/api/serverInfo",
+            "/api/files",
+            "/storage/index.html",
+            "/storage/",
+        ] {
+            let res = TestClient::get(format!("http://localhost{path}"))
+                .add_header(header::ORIGIN, ORIGIN, true)
+                .add_header(header::AUTHORIZATION, "Bearer wrong", true)
+                .send(&service)
+                .await;
+            assert_eq!(res.status_code, Some(StatusCode::UNAUTHORIZED), "{path}");
+            assert_eq!(res.headers()[header::WWW_AUTHENTICATE], "Bearer");
+            assert_eq!(res.headers()[header::ACCESS_CONTROL_ALLOW_ORIGIN], "*");
+        }
+        let res = TestClient::get("http://localhost/api/auth/status")
+            .send(&service)
+            .await;
+        assert_eq!(res.status_code, Some(StatusCode::OK));
+        let res = TestClient::options("http://localhost/api/upload")
+            .add_header(header::ORIGIN, ORIGIN, true)
+            .add_header(header::ACCESS_CONTROL_REQUEST_METHOD, "POST", true)
+            .send(&service)
+            .await;
+        assert_eq!(res.status_code, Some(StatusCode::NO_CONTENT));
+        let res = TestClient::get("http://localhost/storage/index.html")
+            .add_header(header::AUTHORIZATION, format!("Bearer {token}"), true)
+            .send(&service)
+            .await;
+        assert_eq!(res.status_code, Some(StatusCode::OK));
     }
 
     #[tokio::test]
