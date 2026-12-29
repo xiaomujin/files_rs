@@ -166,6 +166,14 @@ Content-Type: application/json
 | 200-299 | 文件校验 | 文件名为空、包含非法字符、文件过大 |
 | 300-399 | 文件操作 | 文件不存在、保存/删除/重命名/生成文件名失败 |
 
+## 跨域访问（CORS）
+
+**服务没有身份认证。** 只要浏览器能连接到服务，任意来源的网页都可能读取、上传、重命名或删除文件。请勿将服务直接暴露到公网或用于存放敏感文件。
+
+- `/api` 和 `/storage` 及其子路径固定允许所有来源（`*`）跨域访问，不启用跨域凭据。内置首页、CSS 和 JavaScript 不返回跨域许可头。
+- 预检允许 `GET`、`HEAD`、`POST`、`PUT`、`DELETE`、`OPTIONS`，允许请求头为 `*`，预检结果可缓存 3600 秒。各接口实际支持的方法仍由路由决定。
+- 跨域脚本可读取响应中存在的 `Content-Disposition`、`Content-Length`、`Content-Range`、`Accept-Ranges`、`ETag` 和 `Last-Modified`。
+
 ## 前端说明
 
 前端页面通过 `RustEmbed` 嵌入到服务二进制中：
@@ -213,7 +221,6 @@ CI 会在 `master` 分支的 push / pull request 时执行构建，并上传产�
 
 - 文件名安全校验，禁止包含 `/`、`\`、`..`
 - 上传重名文件时自动追加时间戳（`file_YYYYMMDD_HHMMSS.ext`），仍冲突则加计数器
-- 当前服务默认开放 CORS（允许所有来源）
 - 单文件上传大小限制为 10GB
 
 ## License

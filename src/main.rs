@@ -13,10 +13,10 @@ async fn main() {
     tracing_subscriber::fmt().init();
 
     let config = config::get_config();
-    let router = routes::build_router(config);
+    let service = routes::build_service(config);
 
     let addr = config.addr();
     println!("服务启动于: {}", addr);
     let acceptor = TcpListener::new(addr).bind().await;
-    Server::new(acceptor).serve(router).await;
+    Server::new(acceptor).serve(service).await;
 }

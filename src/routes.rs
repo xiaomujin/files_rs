@@ -5,16 +5,42 @@ use crate::handlers::{
 };
 use salvo::cors::{Any, Cors};
 use salvo::http::request::SecureMaxSize;
+use salvo::http::{Method, header};
 use salvo::prelude::*;
 use salvo::serve_static::StaticDir;
+use std::time::Duration;
 
-pub fn build_router(config: &Config) -> Router {
+pub fn build_service(config: &Config) -> Service {
     let cors = Cors::new()
         .allow_origin(Any)
-        .allow_methods(Any)
+        .allow_methods([
+            Method::GET,
+            Method::HEAD,
+            Method::POST,
+            Method::PUT,
+            Method::DELETE,
+            Method::OPTIONS,
+        ])
         .allow_headers(Any)
+        .expose_headers([
+            header::CONTENT_DISPOSITION,
+            header::CONTENT_LENGTH,
+            header::CONTENT_RANGE,
+            header::ACCEPT_RANGES,
+            header::ETAG,
+            header::LAST_MODIFIED,
+        ])
+        .max_age(Duration::from_secs(3600))
         .into_handler();
 
+    // OPTIONS 预检可能不匹配任何路由，因此必须在服务层处理。
+    Service::new(build_router(config)).hoop_when(cors, |req, _| {
+        req.normalized_path()
+            .is_some_and(|path| matches!(path.split('/').nth(1), Some("api" | "storage")))
+    })
+}
+
+fn build_router(config: &Config) -> Router {
     let api_router = Router::new()
         .push(Router::with_path("/serverInfo").get(get_server_info))
         .push(Router::with_path("/files").get(list_files))
@@ -28,7 +54,6 @@ pub fn build_router(config: &Config) -> Router {
         .push(Router::with_path("/files/{id}").put(rename_file));
 
     Router::new()
-        .hoop(cors)
         .push(Router::with_path("/api").push(api_router))
         .push(
             Router::with_path("/storage/{**path}").get(
@@ -38,4 +63,71 @@ pub fn build_router(config: &Config) -> Router {
             ),
         )
         .push(Router::with_path("{*path}").get(serve_static_file))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use salvo::test::TestClient;
+
+    const ORIGIN: &str = "https://client.example";
+
+    #[tokio::test]
+    async fn preflight_works_without_an_options_route() {
+        let service = build_service(&Config::default());
+        for (path, method) in [
+            ("/api/upload", "POST"),
+            ("/api/files/example.txt", "PUT"),
+            ("/api/files/example.txt", "DELETE"),
+            ("/storage/example.txt", "GET"),
+        ] {
+            let res = TestClient::options(format!("http://localhost{path}"))
+                .add_header(header::ORIGIN, ORIGIN, true)
+                .add_header(header::ACCESS_CONTROL_REQUEST_METHOD, method, true)
+                .add_header(header::ACCESS_CONTROL_REQUEST_HEADERS, "x-custom", true)
+                .send(&service)
+                .await;
+            assert_eq!(res.status_code, Some(StatusCode::NO_CONTENT), "{path}");
+            let headers = res.headers();
+            assert_eq!(headers[header::ACCESS_CONTROL_ALLOW_ORIGIN], "*");
+            assert_eq!(headers[header::ACCESS_CONTROL_ALLOW_HEADERS], "*");
+            assert_eq!(headers[header::ACCESS_CONTROL_MAX_AGE], "3600");
+            assert!(!headers.contains_key(header::ACCESS_CONTROL_ALLOW_CREDENTIALS));
+            let methods = headers[header::ACCESS_CONTROL_ALLOW_METHODS]
+                .to_str()
+                .unwrap();
+            assert!(methods.split(',').any(|v| v.trim() == method));
+        }
+    }
+
+    #[tokio::test]
+    async fn only_storage_and_api_paths_get_cors_headers() {
+        let service = build_service(&Config {
+            storage_path: "static".into(),
+            ..Config::default()
+        });
+        let res = TestClient::get("http://localhost/storage/index.html")
+            .add_header(header::ORIGIN, ORIGIN, true)
+            .send(&service)
+            .await;
+        assert_eq!(res.status_code, Some(StatusCode::OK));
+        assert_eq!(res.headers()[header::ACCESS_CONTROL_ALLOW_ORIGIN], "*");
+        let exposed = res.headers()[header::ACCESS_CONTROL_EXPOSE_HEADERS]
+            .to_str()
+            .unwrap();
+        assert!(exposed.contains("content-disposition"));
+        assert!(exposed.contains("content-range"));
+
+        for path in ["/", "/index.html", "/js/app.js", "/apiary", "/storage-old"] {
+            let res = TestClient::get(format!("http://localhost{path}"))
+                .add_header(header::ORIGIN, ORIGIN, true)
+                .send(&service)
+                .await;
+            assert!(
+                !res.headers()
+                    .contains_key(header::ACCESS_CONTROL_ALLOW_ORIGIN),
+                "{path}"
+            );
+        }
+    }
 }
