@@ -57,7 +57,8 @@ static/
   js/qrcode.js           # qrcode-generator 2.0.4（MIT，许可见文件头）
 tests/smoke.py           # 使用临时目录的端到端测试
 .github/workflows/
-  rust.yml               # GitHub Actions 多平台构建
+  rust.yml               # 日常格式检查、Clippy 与单元测试
+  release.yml            # 标签校验、三平台构建测试与统一发布
 ```
 
 ## 运行要求
@@ -232,17 +233,21 @@ python tests/smoke.py target/release/LocalFiles --dual-stack --cert test-cert.pe
 
 测试复制程序到临时目录，默认只使用回环地址；`--dual-stack` 会额外短暂开启受随机令牌保护的全接口监听。HTTPS 用例需要带 `127.0.0.1` IP SAN 的可信测试证书及对应私钥。自动化测试不验证真实公网可达性。
 
-## CI
+## 持续集成与发布
 
-项目包含 GitHub Actions 多平台构建：
+两个 GitHub Actions 工作流均使用 Rust Stable 和按目标平台区分的 Rust 缓存。编译、Clippy 和测试使用 `--locked`，目标平台为：
 
 - Linux: `x86_64-unknown-linux-musl`
 - Windows: `x86_64-pc-windows-msvc`
 - macOS（仅 Apple Silicon）: `aarch64-apple-darwin`
 
-常规构建和标签发布分别使用 `.github/workflows/rust.yml` 和 `.github/workflows/release.yml`，两者使用相同的目标平台。
+**日常检查**（`.github/workflows/rust.yml`）：推送到 `master` 或向 `master` 提交、更新 PR 时触发。格式检查只在 Linux 上运行一次，三个平台分别运行 Clippy（警告视为错误）和单元测试。不构建发布版，不上传程序。同一分支或同一 PR 有新运行时，自动取消旧的检查。
 
-CI 在 `master` 分支的 push / pull request 时执行各平台 Rust 测试、锁定依赖的发布构建和独立程序冒烟检查，全部通过后上传对应产物。
+**版本发布**（`.github/workflows/release.yml`）：推送匹配 `v*.*.*` 的标签时触发，不依赖日常 CI 的运行结果。
+
+1. 核对标签必须为 `v` 加上 `Cargo.toml` 中的项目版本号，不匹配则停止。
+2. 三个平台分别运行发布模式单元测试、编译可执行程序并执行 `tests/smoke.py`。通过后将对应程序暂存为 Actions 产物，保留 7 天。
+3. 仅当三个平台全部成功，发布任务才会下载本次运行的产物，检查三个文件均存在且非空，再统一发布到 GitHub Release。只有该任务具有仓库内容写权限。
 
 ## 注意事项
 

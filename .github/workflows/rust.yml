@@ -1,94 +1,59 @@
-name: Rust
+name: Rust CI
 
 on:
   push:
-    branches: [ "master" ]
+    branches: [master]
   pull_request:
-    branches: [ "master" ]
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-ci-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
+  CARGO_INCREMENTAL: 0
   CARGO_TERM_COLOR: always
 
 jobs:
-  release-linux:
+  check:
+    name: Check ${{ matrix.target }}
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
         include:
           - target: x86_64-unknown-linux-musl
             os: ubuntu-latest
-            name: LocalFiles-x86_64-unknown-linux-musl
-    steps:
-      - uses: actions/checkout@v6
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@v1
-        with:
-          toolchain: nightly
-          target: ${{ matrix.target }}
-      - name: Install musl tools
-        run: sudo apt-get update && sudo apt-get install -y musl-tools
-      - name: Run tests
-        run: cargo test --locked --target ${{ matrix.target }}
-      - name: Run cargo build
-        run: cargo build --locked --release --target ${{ matrix.target }}
-      - name: Check standalone executable
-        run: python3 tests/smoke.py target/${{ matrix.target }}/release/LocalFiles
-      - name: Upload artifact
-        uses: actions/upload-artifact@v6
-        with:
-          name: ${{ matrix.name }}
-          path: target/${{ matrix.target }}/release/LocalFiles
-
-  release-win:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        include:
           - target: x86_64-pc-windows-msvc
             os: windows-latest
-            name: LocalFiles-x86_64-pc-windows-msvc.exe
-    steps:
-      - uses: actions/checkout@v6
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@v1
-        with:
-          toolchain: nightly
-          target: ${{ matrix.target }}
-      - name: Run tests
-        run: cargo test --locked --target ${{ matrix.target }}
-      - name: Run cargo build
-        run: cargo build --locked --release --target ${{ matrix.target }}
-      - name: Check standalone executable
-        run: python tests/smoke.py target/${{ matrix.target }}/release/LocalFiles.exe
-      - name: Upload artifact
-        uses: actions/upload-artifact@v6
-        with:
-          name: ${{ matrix.name }}
-          path: target/${{ matrix.target }}/release/LocalFiles.exe
-
-  release-mac:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        include:
           - target: aarch64-apple-darwin
             os: macos-latest
-            name: LocalFiles-aarch64-apple-darwin
+
     steps:
       - uses: actions/checkout@v6
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@v1
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          toolchain: nightly
-          target: ${{ matrix.target }}
-      - name: Run tests
+          targets: ${{ matrix.target }}
+          components: rustfmt, clippy
+
+      - name: Check formatting
+        if: runner.os == 'Linux'
+        run: cargo fmt --all -- --check
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: localfiles-${{ matrix.target }}
+          save-if: ${{ github.event_name == 'push' }}
+
+      - name: Install musl tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+
+      - name: Run Clippy
+        run: cargo clippy --locked --all-targets --target ${{ matrix.target }} -- -D warnings
+
+      - name: Run unit tests
         run: cargo test --locked --target ${{ matrix.target }}
-      - name: Run cargo build
-        run: cargo build --locked --release --target ${{ matrix.target }}
-      - name: Check standalone executable
-        run: python3 tests/smoke.py target/${{ matrix.target }}/release/LocalFiles
-      - name: Upload artifact
-        uses: actions/upload-artifact@v6
-        with:
-          name: ${{ matrix.name }}
-          path: target/${{ matrix.target }}/release/LocalFiles
